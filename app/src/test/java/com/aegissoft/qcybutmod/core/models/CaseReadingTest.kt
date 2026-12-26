@@ -66,6 +66,13 @@ class CaseReadingTest {
     }
 
     @Test
+    fun estimateIsMarkedAndNeverReplacesARealReading() {
+        val estimate = CaseEstimate(usedPercent = 30.0, isCalibrated = true)
+        assertEquals("~70%", QcyDeviceState(caseEstimate = estimate).caseText(now))
+        assertEquals("50%", QcyDeviceState(caseEstimate = estimate, lastCase = CaseReading(50, false, now)).caseText(now))
+    }
+
+    @Test
     fun liveLevelWinsWhileConnected() {
         val state = QcyDeviceState(
             isConnected = true,

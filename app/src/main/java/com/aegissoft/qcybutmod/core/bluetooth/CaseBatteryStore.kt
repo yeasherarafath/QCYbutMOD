@@ -1,6 +1,7 @@
 package com.aegissoft.qcybutmod.core.bluetooth
 
 import android.content.Context
+import com.aegissoft.qcybutmod.core.models.CaseEstimate
 import com.aegissoft.qcybutmod.core.models.CaseReading
 
 /** Remembers the last reported case level per headset, in app-private storage. */
@@ -17,4 +18,13 @@ class CaseBatteryStore(context: Context) {
         if (classicMac.isBlank()) return
         prefs.edit().putString(classicMac.uppercase(), reading.encode()).apply()
     }
+
+    fun loadEstimate(classicMac: String): CaseEstimate =
+        CaseEstimate.decode(prefs.getString(estimateKey(classicMac), null)) ?: CaseEstimate()
+
+    fun saveEstimate(classicMac: String, estimate: CaseEstimate) {
+        prefs.edit().putString(estimateKey(classicMac), estimate.encode()).apply()
+    }
+
+    private fun estimateKey(classicMac: String) = "estimate_${classicMac.uppercase()}"
 }

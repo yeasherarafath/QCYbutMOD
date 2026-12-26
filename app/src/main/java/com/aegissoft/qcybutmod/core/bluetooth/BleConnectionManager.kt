@@ -19,6 +19,7 @@ import com.aegissoft.qcybutmod.core.audio.VoiceSettings
 import com.aegissoft.qcybutmod.core.audio.VoiceSource
 import com.aegissoft.qcybutmod.core.models.*
 import com.aegissoft.qcybutmod.core.net.PanelRepository
+import com.aegissoft.qcybutmod.core.service.CaseReminder
 import com.aegissoft.qcybutmod.core.utils.AegisLogger
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -161,6 +162,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     private val allTxChars = mutableListOf<BluetoothGattCharacteristic>()
     val batteryTracker = BatteryTracker()
     private val caseStore = CaseBatteryStore(appContext)
+    val caseReminder = CaseReminder(appContext)
     @Volatile private var rcspTxChar: BluetoothGattCharacteristic? = null
     @Volatile private var rcspBatteryAnswered = false
     private var rcspQueryCount = 0
@@ -478,6 +480,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         val batt = batteryTracker.onGattRaw(raw)
         publishBattery(batt)
         rememberCase(CaseReading.fromGatt(raw, System.currentTimeMillis()))
+        updateCaseEstimate { it.observe(batt.leftLevel, batt.rightLevel) }
         return batt
     }
 
@@ -488,6 +491,23 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         if (state.lastCase?.isWorthReplacing(reading) == false) return
         caseStore.save(state.classicMac, reading)
         _deviceState.update { it.copy(lastCase = reading) }
+    }
+
+    fun markCaseFull() {
+        updateCaseEstimate { it.markFull() }
+        caseReminder.cancel()
+    }
+
+    @Synchronized
+    private fun updateCaseEstimate(change: (CaseEstimate) -> CaseEstimate) {
+        val state = _deviceState.value
+        if (state.classicMac.isEmpty()) return
+        var next = change(state.caseEstimate)
+        val shouldRemind = next.needsReminder && state.lastCase == null && caseReminder.isEnabled
+        if (shouldRemind && caseReminder.show(next.level)) next = next.copy(reminded = true)
+        if (next == state.caseEstimate) return
+        caseStore.saveEstimate(state.classicMac, next)
+        _deviceState.update { it.copy(caseEstimate = next) }
     }
 
     private fun beaconIsFrom(beacon: DiscoveredQcyDevice, vararg ownAddresses: String?): Boolean =
@@ -716,6 +736,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             )
             if (isOurHeadset) {
                 rememberCase(CaseReading.fromBeacon(discovered.battery, System.currentTimeMillis()))
+                updateCaseEstimate { it.observe(discovered.battery.leftLevel, discovered.battery.rightLevel) }
             }
 
             // Real-time battery & RSSI update from BLE advertisement (including charging case battery!)
@@ -1150,6 +1171,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 rssi = if (isAcl) -45 else if (entry?.isReachable == true) entry.rssi else -100,
                 battery = initialBattery,
                 lastCase = caseStore.load(classicMac),
+                caseEstimate = caseStore.loadEstimate(classicMac),
                 pairedPhones = buildInitialPairedPhones(isAcl)
             )
         }
@@ -1245,6 +1267,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 connectingAddress = bleAddr,
                 battery = if (beaconBattery.hasValidBattery) beaconBattery else it.battery,
                 lastCase = caseStore.load(classicMac),
+                caseEstimate = caseStore.loadEstimate(classicMac),
                 rssi = sanitizeRssi(beaconRssi, it.rssi)
             )
         }

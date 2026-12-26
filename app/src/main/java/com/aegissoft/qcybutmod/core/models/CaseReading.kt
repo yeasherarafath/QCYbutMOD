@@ -55,10 +55,10 @@ data class CaseReading(val level: Int, val isCharging: Boolean, val readAt: Long
 val QcyDeviceState.displayCaseLevel: Int
     get() = if (isConnected && battery.caseLevel in 1..100) battery.caseLevel else lastCase?.level ?: -1
 
-/** "--", "%70", or "%70 (14:32)" when the reading is not recent. */
+/** "--", "70%", "~70%" when only estimated, or "70% (14:32)" when the reading is not recent. */
 fun QcyDeviceState.caseText(now: Long): String {
     val level = displayCaseLevel
-    if (level < 0) return "--"
+    if (level < 0) return if (caseEstimate.level >= 0) "~${caseEstimate.level}%" else "--"
     val reading = lastCase
     return if (reading != null && reading.isStale(now)) "$level% (${reading.timeText(now)})" else "$level%"
 }

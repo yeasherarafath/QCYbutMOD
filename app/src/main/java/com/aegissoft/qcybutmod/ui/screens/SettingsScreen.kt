@@ -31,6 +31,7 @@ import com.aegissoft.qcybutmod.core.audio.FemaleVoiceInstaller
 import com.aegissoft.qcybutmod.core.audio.VoiceSettings
 import com.aegissoft.qcybutmod.core.audio.VoiceSource
 import com.aegissoft.qcybutmod.core.bluetooth.BleConnectionManager
+import com.aegissoft.qcybutmod.core.models.CaseEstimate
 import com.aegissoft.qcybutmod.core.models.ProductDatabase
 import com.aegissoft.qcybutmod.core.models.caseText
 import com.aegissoft.qcybutmod.core.net.PanelRepository
@@ -643,6 +644,45 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Case battery reminder
+        item {
+            var reminderOn by remember { mutableStateOf(bleManager.caseReminder.isEnabled) }
+            AegisCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Case Charge Reminder",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Notifies you when the case is probably below ${CaseEstimate.REMIND_AT}%. Tap Case is full on the home screen each time you fully charge it.",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Switch(
+                        checked = reminderOn,
+                        onCheckedChange = { enabled ->
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            bleManager.caseReminder.isEnabled = enabled
+                            reminderOn = enabled
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = OledBlack,
+                            checkedTrackColor = theme.primary
+                        )
+                    )
                 }
             }
         }

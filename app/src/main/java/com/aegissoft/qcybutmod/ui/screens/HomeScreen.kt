@@ -422,6 +422,33 @@ fun HomeScreen(
                         }
                     }
 
+                    if (state.displayCaseLevel < 0 && state.classicMac.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (state.caseEstimate.isCalibrated) {
+                                    "Case: about ${state.caseEstimate.level}% left (estimate)"
+                                } else {
+                                    "Fully charge the case, unplug it, then tap Case is full to get reminders"
+                                },
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    bleManager.markCaseFull()
+                                }
+                            ) {
+                                Text(text = "Case is full", color = theme.primary, fontSize = 12.sp)
+                            }
+                        }
+                    }
+
                     lastAction?.let { la ->
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(

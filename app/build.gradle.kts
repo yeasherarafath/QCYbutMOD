@@ -15,8 +15,8 @@ android {
     applicationId = "com.aegissoft.qcybutmod"
     minSdk = 26
     targetSdk = 36
-    versionCode = 201
-    versionName = "1.3.0"
+    versionCode = 202
+    versionName = "1.4.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables {

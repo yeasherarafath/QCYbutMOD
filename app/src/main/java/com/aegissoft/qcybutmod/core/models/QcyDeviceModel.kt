@@ -35,6 +35,7 @@ data class QcyDeviceState(
     val isConnected: Boolean = false,
     val battery: QcyBatteryInfo = QcyBatteryInfo(),
     val lastCase: CaseReading? = null,
+    val caseEstimate: CaseEstimate = CaseEstimate(),
     val ancMode: AncMode = AncMode.ANC,
     val ancSubScene: AncSubScene = AncSubScene.ADAPTIVE,
     val ancLevel: Int = 3, // 1 to 5
