@@ -1,0 +1,94 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/build.gradle.kts
+      - .github/workflows/build-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.read.outputs.name }}
+      is_new: ${{ steps.read.outputs.is_new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          name=$(sed -nE 's/^[[:space:]]*versionName = "([0-9A-Za-z.-]+)".*/\1/p' app/build.gradle.kts | head -n 1)
+          test -n "$name" || { echo "::error::versionName not found in app/build.gradle.kts"; exit 1; }
+          releases=$(gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -Fxq "v$name" <<< "$releases"; then is_new=false; else is_new=true; fi
+          echo "Version $name, new: $is_new"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "is_new=$is_new" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    if: needs.version.outputs.is_new == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      APK_NAME: QCYbutMOD-v${{ needs.version.outputs.name }}.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      # Optional: with this secret every APK has the same signature, so updates install over the old app.
+      - name: Restore signing key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            mkdir -p "$HOME/.android"
+            base64 --decode <<< "$DEBUG_KEYSTORE_BASE64" > "$HOME/.android/debug.keystore"
+          else
+            echo "::notice::DEBUG_KEYSTORE_BASE64 is not set. Uninstall the old app before installing this APK."
+          fi
+      - name: Test and build
+        run: bash ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: QCYbutMOD-apk
+          path: ${{ env.APK_NAME }}
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    if: needs.version.outputs.is_new == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: QCYbutMOD-apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          sha256sum ./*.apk | tee SHA256SUMS.txt
+          gh release create "v$VERSION" ./*.apk SHA256SUMS.txt --repo "$REPO" --target "$GITHUB_SHA" \
+            --title "QCYbutMOD v$VERSION" --notes "Unofficial test build (debug-signed), built from commit $GITHUB_SHA."
