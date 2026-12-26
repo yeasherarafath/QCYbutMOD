@@ -81,7 +81,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 true
             }
             is FeatureGate.GateResult.Blocked -> {
-                AegisLogger.w(TAG, "Blok: $feature — kulaklık bağlı değil")
+                AegisLogger.w(TAG, "Blocked: $feature — headset not connected")
                 actionMemory.record(feature, state.modelName, success = false, detail = r.reason)
                 mainHandler.post {
                     android.widget.Toast.makeText(appContext, r.reason, android.widget.Toast.LENGTH_LONG).show()
@@ -160,6 +160,12 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     private var v1SettingChar: BluetoothGattCharacteristic? = null
     private val allTxChars = mutableListOf<BluetoothGattCharacteristic>()
     val batteryTracker = BatteryTracker()
+    private val caseStore = CaseBatteryStore(appContext)
+    @Volatile private var rcspTxChar: BluetoothGattCharacteristic? = null
+    @Volatile private var rcspBatteryAnswered = false
+    private var rcspQueryCount = 0
+    @Volatile private var rcspUsesAdvInfo = false
+    private val rcspAssembler = RcspBattery.Assembler()
 
     // Write Serialization Queue
     private sealed class GattOp {
@@ -245,13 +251,13 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         // SecurityException fırlatır ve uygulamayı açılışta çökertirdi (recipient crash).
                         try {
                             if (!hasBtConnectPermission()) {
-                                AegisLogger.w(TAG, "BLUETOOTH_CONNECT yok — A2DP durum sorgusu atlandı")
+                                AegisLogger.w(TAG, "No BLUETOOTH_CONNECT — skipped A2DP status query")
                                 return
                             }
                             Log.i(TAG, "A2DP Proxy connected. Devices: ${a2dpProfile?.connectedDevices?.map { it.name }}")
                             refreshBondedDevices(autoConnect = true)
                         } catch (e: SecurityException) {
-                            AegisLogger.w(TAG, "A2DP proxy izin hatası: ${e.message}")
+                            AegisLogger.w(TAG, "A2DP proxy permission error: ${e.message}")
                         }
                     }
                 }
@@ -357,6 +363,8 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         if (!isDeviceConnected(device)) {
                             AegisLogger.w(TAG, "ACL Disconnected for ${device.name} (${device.address}). Triggering clean disconnect...")
                             disconnect()
+                            // Earbuds going into the case is when they advertise its level.
+                            if (!_isScanning.value) startScanning(autoConnect = false)
                         }
                     }
                     refreshBondedDevices(autoConnect = false)
@@ -371,7 +379,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 }
             }
             } catch (e: Exception) {
-                AegisLogger.w(TAG, "BT broadcast işlenemedi: ${e.message}")
+                AegisLogger.w(TAG, "BT broadcast could not be handled: ${e.message}")
             }
         }
     }
@@ -438,6 +446,56 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         }
     }
 
+    private fun isRcspNotify(char: BluetoothGattCharacteristic): Boolean =
+        char.uuid == RcspBattery.NOTIFY_CHAR && char.service?.uuid == RcspBattery.SERVICE
+
+    private fun queryRcspBattery() {
+        val char = rcspTxChar ?: return
+        val count = rcspQueryCount++
+        // Until one dialect answers, alternate between the two known battery reads.
+        val useAdvInfo = if (rcspBatteryAnswered) rcspUsesAdvInfo else count % 2 == 1
+        val query = if (useAdvInfo) RcspBattery.advInfoQuery(count) else RcspBattery.tunnelQuery(count)
+        AegisLogger.d(TAG, "TX RCSP battery query: ${query.joinToString(" ") { "%02X".format(it) }}")
+        val writeType = if ((char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
+            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        } else {
+            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        }
+        opQueue.trySend(GattOp.WriteChar(char, query, writeType))
+    }
+
+    private fun onRcspNotification(bytes: ByteArray) {
+        rcspAssembler.append(bytes).forEach { frame ->
+            val raw = RcspBattery.batteryBytes(frame) ?: return@forEach
+            rcspBatteryAnswered = true
+            rcspUsesAdvInfo = frame.isAdvInfo
+            AegisLogger.i(TAG, "RCSP battery raw (L R Case): ${raw.joinToString(" ") { "%02X".format(it) }}")
+            onGattBattery(raw)
+        }
+    }
+
+    private fun onGattBattery(raw: ByteArray): QcyBatteryInfo {
+        val batt = batteryTracker.onGattRaw(raw)
+        publishBattery(batt)
+        rememberCase(CaseReading.fromGatt(raw, System.currentTimeMillis()))
+        return batt
+    }
+
+    private fun rememberCase(reading: CaseReading?) {
+        reading ?: return
+        val state = _deviceState.value
+        if (state.classicMac.isEmpty()) return
+        if (state.lastCase?.isWorthReplacing(reading) == false) return
+        caseStore.save(state.classicMac, reading)
+        _deviceState.update { it.copy(lastCase = reading) }
+    }
+
+    private fun beaconIsFrom(beacon: DiscoveredQcyDevice, vararg ownAddresses: String?): Boolean =
+        BeaconIdentity.sharesAddress(
+            listOf(beacon.bleAddress, beacon.classicMac, beacon.otherMac),
+            ownAddresses.toList()
+        )
+
     /**
      * When two bond records merge for the same model (real + phantom), keep the
      * record that is live now (active audio or ACL) so the entry never sticks
@@ -485,7 +543,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 // phantom): merge by real name. shortcut: two identical-model pairs would
                 // collapse into one entry - upgrade to serial-based dedup if that ever happens.
                 (existing.deviceName.isNotBlank() && newDev.deviceName.isNotBlank() &&
-                    !existing.deviceName.startsWith("QCY Aygıtı") && !newDev.deviceName.startsWith("QCY Aygıtı") &&
+                    !existing.deviceName.startsWith("QCY Device") && !newDev.deviceName.startsWith("QCY Device") &&
                     existing.deviceName.replace(" ", "").equals(newDev.deviceName.replace(" ", ""), ignoreCase = true)) ||
                 (fromBleBeacon && existing.isAudioConnected &&
                     existing.deviceName.replace(" ", "").equals(newDev.deviceName.replace(" ", ""), ignoreCase = true))
@@ -538,7 +596,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 }
 
                 val mergedDev = existingEntry.copy(
-                    deviceName = if (newDev.deviceName.isNotEmpty() && !newDev.deviceName.startsWith("QCY Aygıtı")) newDev.deviceName else existingEntry.deviceName,
+                    deviceName = if (newDev.deviceName.isNotEmpty() && !newDev.deviceName.startsWith("QCY Device")) newDev.deviceName else existingEntry.deviceName,
                     bleAddress = resolvedBleAddress,
                     classicMac = resolvedClassicMac,
                     otherMac = newDev.otherMac ?: existingEntry.otherMac,
@@ -642,7 +700,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             val discovered = BleAdvertisementParser.parseScanResult(result) ?: return
             AegisLogger.i(
                 TAG,
-                "BLE Beacon: name=${discovered.deviceName}, ble=${discovered.bleAddress}, classic=${discovered.classicMac}, other=${discovered.otherMac}, vid=${discovered.vendorId}, L=${discovered.battery.leftLevel}%, R=${discovered.battery.rightLevel}%, Case=${discovered.battery.caseLevel}%, rssi=${result.rssi}"
+                "BLE Beacon: name=${discovered.deviceName}, ble=${discovered.bleAddress}, classic=${discovered.classicMac}, other=${discovered.otherMac}, vid=${discovered.vendorId}, L=${discovered.battery.leftLevel}%, R=${discovered.battery.rightLevel}%, Case=${discovered.battery.caseLevel}%, raw=${discovered.batteryHex}, rssi=${result.rssi}"
             )
             addOrUpdateDiscovered(discovered, fromBleBeacon = true)
 
@@ -653,10 +711,21 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 (!discovered.otherMac.isNullOrEmpty() && state.classicMac.equals(discovered.otherMac, ignoreCase = true)) ||
                 (state.isConnected && state.modelName.replace(" ", "").equals(discovered.deviceName.replace(" ", ""), ignoreCase = true))
 
+            val isOurHeadset = beaconIsFrom(
+                discovered, state.bleAddress, state.classicMac, getCachedBleAddress(state.classicMac)
+            )
+            if (isOurHeadset) {
+                rememberCase(CaseReading.fromBeacon(discovered.battery, System.currentTimeMillis()))
+            }
+
             // Real-time battery & RSSI update from BLE advertisement (including charging case battery!)
             if (matchesCurrentDevice && (state.isConnected || state.isConnecting)) {
                 val validRssi = sanitizeRssi(result.rssi, state.rssi)
-                val updatedBatt = batteryTracker.onBeacon(discovered.battery)
+                val updatedBatt = if (isOurHeadset) {
+                    batteryTracker.onBeacon(discovered.battery)
+                } else {
+                    batteryTracker.currentBattery
+                }
                 _deviceState.update {
                     it.copy(
                         rssi = validRssi,
@@ -709,6 +778,11 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 if (matchesActiveAudio) {
                     AegisLogger.i(TAG, "Beacon matched active audio QCY device ($activeAudioAddr -> BLE ${discovered.bleAddress}), auto-connecting...")
                     allowAutoConnectOnBeacon = false
+                    // Keep the case level from this beacon: GATT often reports 0x00 for the case.
+                    batteryTracker.reset()
+                    if (beaconIsFrom(discovered, activeAudioAddr, getCachedBleAddress(activeAudioAddr))) {
+                        batteryTracker.onBeacon(discovered.battery)
+                    }
                     saveBleMacMapping(activeAudioAddr, discovered.bleAddress)
                     initiateGattConnection(
                         bleAddr = discovered.bleAddress,
@@ -899,7 +973,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                     }
                     addOrUpdateDiscovered(
                         DiscoveredQcyDevice(
-                            deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Aygıtı")) info.title else gName,
+                            deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Device")) info.title else gName,
                             bleAddress = gDev.address,
                             classicMac = matchingBonded?.address,
                             vendorId = vid,
@@ -929,7 +1003,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 }
                 val cachedBle = getCachedBleAddress(device.address)
                 val discovered = DiscoveredQcyDevice(
-                    deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Aygıtı")) info.title else name,
+                    deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Device")) info.title else name,
                     bleAddress = cachedBle ?: device.address,
                     classicMac = device.address,
                     vendorId = vid,
@@ -956,7 +1030,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 }
                 if (activeQcy != null) {
                     autoConnectAttemptAt[activeQcy.address.uppercase()] = now
-                    _deviceState.update { it.copy(lastAutoConnectAttempt = now, lastAutoConnectResult = "deneme: ${activeQcy.name ?: activeQcy.address}") }
+                    _deviceState.update { it.copy(lastAutoConnectAttempt = now, lastAutoConnectResult = "trying: ${activeQcy.name ?: activeQcy.address}") }
                     AegisLogger.i(TAG, "Auto-connect eligible: ${activeQcy.name} (${activeQcy.address})")
                     connect(activeQcy.address)
                 } else {
@@ -965,9 +1039,9 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         (activeAudioAddr != null && dev.address.equals(activeAudioAddr, ignoreCase = true)) || isDeviceConnected(dev)
                     }
                     if (anyAcl) {
-                        val reason = if (suspended) "kullanıcı bağlantıyı kesti" else "10 sn sınırı"
+                        val reason = if (suspended) "disconnected by user" else "10-second limit"
                         AegisLogger.i(TAG, "Auto-connect skipped ($reason)")
-                        _deviceState.update { it.copy(lastAutoConnectResult = "atlandı: $reason") }
+                        _deviceState.update { it.copy(lastAutoConnectResult = "skipped: $reason") }
                     }
                 }
             }
@@ -996,7 +1070,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         val adapter = bluetoothAdapter ?: return
         if (!adapter.isEnabled) return
         if (!hasBtConnectPermission()) {
-            AegisLogger.w(TAG, "BLUETOOTH_CONNECT yok — bağlantı atlandı (uygulama ayarlarından izin verin)")
+            AegisLogger.w(TAG, "No BLUETOOTH_CONNECT — connection skipped (allow it in the app's settings)")
             return
         }
 
@@ -1075,6 +1149,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 connectingAddress = address,
                 rssi = if (isAcl) -45 else if (entry?.isReachable == true) entry.rssi else -100,
                 battery = initialBattery,
+                lastCase = caseStore.load(classicMac),
                 pairedPhones = buildInitialPairedPhones(isAcl)
             )
         }
@@ -1117,7 +1192,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 pendingConnectModelName = null
                 if (isAcl) {
                     AegisLogger.i(TAG, "No separate BLE beacon seen in 3.2s while ACL is active; trying direct LE GATT on $classicMac...")
-                    _deviceState.update { it.copy(lastAutoConnectResult = "beacon yok; doğrudan LE deneniyor") }
+                    _deviceState.update { it.copy(lastAutoConnectResult = "no beacon; trying direct LE") }
                     initiateGattConnection(
                         bleAddr = classicMac,
                         classicMac = classicMac,
@@ -1131,7 +1206,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                     markDeviceUnreachable(classicMac)
                     _deviceState.update {
                         it.copy(
-                            lastAutoConnectResult = "kulaklık kapalı / kutuda (reklam yok, ACL yok)",
+                            lastAutoConnectResult = "headset off / in case (no advertising, no ACL)",
                             isConnected = false,
                             isConnecting = false,
                             connectingAddress = "",
@@ -1140,7 +1215,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         )
                     }
                     com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-                        .speak("Kulaklığa ulaşılamadı. Lütfen kulaklığın açık ve kutu dışında olduğundan emin olun")
+                        .speak("Couldn't reach the headset. Make sure it is on and out of the case")
                 }
             }
         }
@@ -1169,6 +1244,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 isConnecting = true,
                 connectingAddress = bleAddr,
                 battery = if (beaconBattery.hasValidBattery) beaconBattery else it.battery,
+                lastCase = caseStore.load(classicMac),
                 rssi = sanitizeRssi(beaconRssi, it.rssi)
             )
         }
@@ -1204,7 +1280,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                     val derived = AutoConnectDecision.deriveLeAddress(classicMac)
                     if (derived != null) {
                         AegisLogger.i(TAG, "Direct LE on classic failed; trying derived LE address $derived (classic: $classicMac)")
-                        _deviceState.update { it.copy(lastAutoConnectResult = "türetilmiş LE deneniyor") }
+                        _deviceState.update { it.copy(lastAutoConnectResult = "trying derived LE address") }
                         initiateGattConnection(
                             bleAddr = derived,
                             classicMac = classicMac,
@@ -1237,7 +1313,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         )
                     }
                     com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-                        .speak("Kulaklık bağlantısı zaman aşımına uğradı")
+                        .speak("Headset connection timed out")
                 }
             }
         }
@@ -1267,7 +1343,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         val phoneName = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
         return listOf(
             QcyProtocol.ConnectedPhone(
-                mac = "Bu Cihaz (Birincil)",
+                mac = "This Device (Primary)",
                 name = phoneName,
                 isConnected = true,
                 isAudioActive = isPlaying || true
@@ -1287,7 +1363,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             .filter { c ->
                 val u = c.uuid.toString().lowercase()
                 u.contains("1002") || u.contains("0008") || u.contains("000f") ||
-                    u.contains("2002") || u.contains("7777")
+                    u.contains("2002") || u.contains("7777") || isRcspNotify(c)
             }
             .distinct()
         for (rx in rxChars) {
@@ -1335,7 +1411,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                     // Lightweight periodic poll: only read battery (00000008) + RSSI so we never flood GATT queue
                     batteryChar?.let {
                         opQueue.trySend(GattOp.ReadChar(it))
-                    } ?: sendCommand(QcyProtocol.createBatteryQueryCommand())
+                    } ?: if (rcspTxChar != null) queryRcspBattery() else sendCommand(QcyProtocol.createBatteryQueryCommand())
                     try {
                         bluetoothGatt?.readRemoteRssi()
                     } catch (e: Exception) {
@@ -1420,6 +1496,8 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             opQueue.trySend(GattOp.ReadChar(it))
         }
 
+        queryRcspBattery()
+
         // Read key mapping characteristic (0000000D)
         keyMappingChar?.let {
             opQueue.trySend(GattOp.ReadChar(it))
@@ -1462,6 +1540,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         keyMappingChar = null
         batteryChar = null
         v1SettingChar = null
+        rcspTxChar = null
         allTxChars.clear()
     }
 
@@ -1503,7 +1582,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         publishBattery(batteryTracker.currentBattery)
         if (wasConnected) {
             com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-                .speak("Kulaklık bağlantısı kesildi")
+                .speak("Headset disconnected")
         }
     }
 
@@ -1520,7 +1599,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             val state = _deviceState.value
             if (state.isConnected || state.isConnecting) return@launch
             if (autoReconnectAttempts >= 5) {
-                AegisLogger.w(TAG, "Auto-reconnect gave up after 5 attempts - use Hızlı Bağlan")
+                AegisLogger.w(TAG, "Auto-reconnect gave up after 5 attempts - use Quick Connect")
                 return@launch
             }
             autoReconnectAttempts++
@@ -1576,7 +1655,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         it.copy(
                             isConnecting = true,
                             bleAddress = gattAddr.ifEmpty { it.bleAddress },
-                            lastAutoConnectResult = "bağlandı"
+                            lastAutoConnectResult = "connected"
                         )
                     }
                     try {
@@ -1665,10 +1744,14 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                 ?: allChars.find { it.uuid.toString().lowercase().contains("000d") }
             batteryChar = qcyChars.find { it.uuid.toString().lowercase().contains("0008") }
                 ?: allChars.find { it.uuid.toString().lowercase().contains("0008") }
+            rcspTxChar = gatt.getService(RcspBattery.SERVICE)?.getCharacteristic(RcspBattery.WRITE_CHAR)
+            rcspBatteryAnswered = false
+            rcspQueryCount = 0
+            rcspAssembler.reset()
             v1SettingChar = qcyChars.find { it.uuid.toString().lowercase().contains("000f") }
                 ?: allChars.find { it.uuid.toString().lowercase().contains("000f") }
 
-            AegisLogger.i(TAG, "Matched TX=${commandTxChar?.service?.uuid}:${commandTxChar?.uuid}, RX=${notifyRxChar?.service?.uuid}:${notifyRxChar?.uuid}, EQ=${eqChar?.uuid}, KEY=${keyMappingChar?.uuid}, BATT=${batteryChar?.uuid}")
+            AegisLogger.i(TAG, "Matched TX=${commandTxChar?.service?.uuid}:${commandTxChar?.uuid}, RX=${notifyRxChar?.service?.uuid}:${notifyRxChar?.uuid}, EQ=${eqChar?.uuid}, KEY=${keyMappingChar?.uuid}, BATT=${batteryChar?.uuid}, RCSP=${rcspTxChar != null}")
 
             connectWatchdogJob?.cancel()
             _deviceState.update {
@@ -1761,7 +1844,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                         handleFirmwareVersionResolved(fwStr)
                     }
                     u.contains("0008") -> {
-                        publishBattery(batteryTracker.onGattRaw(value))
+                        onGattBattery(value)
                     }
                     u.contains("000d") -> {
                         val map = mutableMapOf<Int, Int>()
@@ -1824,9 +1907,13 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         val hex = bytes.joinToString(" ") { "%02X".format(it) }
         AegisLogger.d(TAG, "RX ($u): $hex")
 
+        if (rcspTxChar != null && uuid == RcspBattery.NOTIFY_CHAR) {
+            onRcspNotification(bytes)
+            return
+        }
+
         if (u.contains("0008")) {
-            val batt = batteryTracker.onGattRaw(bytes)
-            publishBattery(batt)
+            val batt = onGattBattery(bytes)
             AegisLogger.i(TAG, "Battery notified from 0008: L=${batt.leftLevel}% R=${batt.rightLevel}% Case=${batt.caseLevel}%")
             return
         }
@@ -1862,8 +1949,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         AegisLogger.d(TAG, "Frame decoded: CMD 0x%02X (%d), len=%d, payload=[%s]".format(cmdId, cmdId.toInt() and 0xFF, payload.size, hexPayload))
         when (cmdId) {
             QcyProtocol.CMD_BATTERY_QUERY -> {
-                val batt = batteryTracker.onGattRaw(payload)
-                publishBattery(batt)
+                val batt = onGattBattery(payload)
                 AegisLogger.i(TAG, "Hardware ACK Battery (0x2F): L=${batt.leftLevel}% R=${batt.rightLevel}% Case=${batt.caseLevel}%")
             }
             QcyProtocol.CMD_ANC_SETTING -> {
@@ -2055,7 +2141,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
                     _multipointQueryStatus.value = MultipointQueryStatus.ANSWERED
                     AegisLogger.i(TAG, "Hardware ACK Multipoint Paired Phones: ${phones.size}")
                 } else {
-                    AegisLogger.w(TAG, "0x4D geçersiz/boş yanıt, liste korunuyor: ${mpLastRx}")
+                    AegisLogger.w(TAG, "0x4D invalid/empty reply, keeping list: ${mpLastRx}")
                 }
             }
             QcyProtocol.CMD_PHONE_STATUS -> {
@@ -2163,7 +2249,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         level: Int = _deviceState.value.ancLevel,
         transLevel: Int = _deviceState.value.transparencyLevel
     ) {
-        if (!gateFeature("ANC modu")) return
+        if (!gateFeature("ANC mode")) return
         val safeLevel = level.coerceIn(1, 3)
         _deviceState.update {
             it.copy(
@@ -2181,18 +2267,18 @@ class BleConnectionManager private constructor(private val appContext: Context) 
 
         val voiceMsg = when (mode) {
             AncMode.ANC -> if (subScene == AncSubScene.ADAPTIVE || subScene == AncSubScene.ANTI_WIND) {
-                "Gürültü engelleme, ${subScene.title}"
+                "Noise cancelling, ${subScene.title}"
             } else {
-                "Gürültü engelleme, ${subScene.title}, seviye $safeLevel"
+                "Noise cancelling, ${subScene.title}, level $safeLevel"
             }
-            AncMode.TRANSPARENCY -> "Şeffaf mod, seviye $transLevel"
-            AncMode.OFF -> "Normal mod, gürültü kontrolü kapalı"
+            AncMode.TRANSPARENCY -> "Transparency mode, level $transLevel"
+            AncMode.OFF -> "Normal mode, noise control off"
         }
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext).announceAnc(voiceMsg)
     }
 
     fun setAdaptiveAiAnc(enabled: Boolean) {
-        if (!gateFeature("AI adaptif ANC")) return
+        if (!gateFeature("AI adaptive ANC")) return
         val targetScene = if (enabled) AncSubScene.ADAPTIVE else AncSubScene.NOISY
         _deviceState.update {
             it.copy(
@@ -2205,16 +2291,16 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         sendAncCommand(QcyProtocol.createAncCommand(AncMode.ANC, targetScene, _deviceState.value.ancLevel, _deviceState.value.transparencyLevel))
         scheduleStateVerification(QcyProtocol.CMD_ANC_SETTING)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("Adaptif yapay zeka gürültü engelleme", enabled)
+            .announceFeature("AI adaptive noise cancelling", enabled)
     }
 
     fun setGameMode(enabled: Boolean) {
-        if (!gateFeature("Oyun modu")) return
+        if (!gateFeature("Game mode")) return
         _deviceState.update { it.copy(isGameModeOn = enabled) }
         sendCommand(QcyProtocol.createGameModeCommand(enabled))
         scheduleStateVerification(QcyProtocol.CMD_GAME_MODE)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("Oyun modu", enabled)
+            .announceFeature("Game mode", enabled)
     }
 
     fun setLdac(enabled: Boolean) {
@@ -2223,41 +2309,41 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         sendCommand(QcyProtocol.createLdacCommand(enabled))
         scheduleStateVerification(QcyProtocol.CMD_LDAC_SWITCH)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("LDAC yüksek çözünürlüklü ses", enabled)
+            .announceFeature("LDAC high-resolution audio", enabled)
     }
 
     fun setInEarDetection(enabled: Boolean) {
-        if (!gateFeature("Kulak algılama")) return
+        if (!gateFeature("In-ear detection")) return
         _deviceState.update { it.copy(isInEarDetectionOn = enabled) }
         // Send both V2 Peidai (0x2C / 44) and V1 Ruer (0x06) commands so all QCY firmware versions respond
         sendCommand(QcyProtocol.createPeidaiCommand(enabled))
         sendCommand(QcyProtocol.createInEarDetectionCommand(enabled))
         scheduleStateVerification(QcyProtocol.CMD_PEIDAI, QcyProtocol.CMD_IN_EAR_DETECTION)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("Kulak algılama", enabled)
+            .announceFeature("In-ear detection", enabled)
     }
 
     fun setSleepMode(enabled: Boolean) {
-        if (!gateFeature("Uyku modu")) return
+        if (!gateFeature("Sleep mode")) return
         _deviceState.update { it.copy(isSleepModeOn = enabled) }
         sendCommand(QcyProtocol.createSleepModeCommand(enabled))
         scheduleStateVerification(QcyProtocol.CMD_SLEEP_MODE)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("Uyku modu", enabled)
+            .announceFeature("Sleep mode", enabled)
     }
 
     fun setMultipoint(enabled: Boolean) {
-        if (!gateFeature("Çoklu bağlantı")) return
+        if (!gateFeature("Multipoint")) return
         _deviceState.update { it.copy(isMultipointOn = enabled) }
         sendCommand(QcyProtocol.createMultipointCommand(enabled))
         scheduleStateVerification(QcyProtocol.CMD_MULTIPOINT_CONTROL)
         scheduleStateVerification(QcyProtocol.CMD_MULTIPOINT_CONTROL, delayMs = 3500L)
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .announceFeature("Çift cihaz bağlantısı", enabled)
+            .announceFeature("Dual-device connection", enabled)
     }
 
     fun refreshMultipointDevices() {
-        if (!gateFeature("Çoklu bağlantı listesi")) return
+        if (!gateFeature("Multipoint list")) return
         // Resmi app requestPhoneInfo: FE+0x24 (multipoint durumu) VE FE+0x4D (liste) birlikte sorgulanır
         val frame24 = QcyProtocol.packFrame(QcyProtocol.CMD_REQUEST_ALL_DATA, QcyProtocol.CMD_MULTIPOINT_CONTROL)
         val frame4D = QcyProtocol.packFrame(QcyProtocol.CMD_REQUEST_ALL_DATA, QcyProtocol.CMD_MULTIPOINT_QUERY)
@@ -2274,25 +2360,25 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             delay(2000)
             if (_multipointQueryStatus.value == MultipointQueryStatus.WAITING) {
                 _multipointQueryStatus.value = MultipointQueryStatus.NO_RESPONSE
-                AegisLogger.w(TAG, "Multipoint 0x4D yanıt yok (zaman aşımı); TX=$mpLastTx RX=$mpLastRx")
+                AegisLogger.w(TAG, "Multipoint 0x4D no reply (timeout); TX=$mpLastTx RX=$mpLastRx")
             }
         }
     }
 
     /** Kullanıcıyla paylaşılabilir multipoint tanı metni (TX/RX hex + durum). */
     fun multipointDiagnosticsText(): String = buildString {
-        appendLine("QCYbutMOD multipoint tanı")
-        appendLine("zaman: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}")
-        appendLine("durum: ${_multipointQueryStatus.value}")
-        appendLine("bağlı: ${_deviceState.value.isConnected} • model: ${_deviceState.value.modelName}")
-        appendLine(mpLastTx.ifEmpty { "TX: yok" })
-        appendLine(mpLastRx.ifEmpty { "RX: 0x4D/0x4F yanıt gelmedi" })
+        appendLine("QCYbutMOD multipoint diagnostics")
+        appendLine("time: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}")
+        appendLine("status: ${_multipointQueryStatus.value}")
+        appendLine("connected: ${_deviceState.value.isConnected} • model: ${_deviceState.value.modelName}")
+        appendLine(mpLastTx.ifEmpty { "TX: none" })
+        appendLine(mpLastRx.ifEmpty { "RX: no 0x4D/0x4F reply" })
     }
 
     /** Telefonda eşleşmiş klasik cihazlar — kulaklığın kendi multipoint listesi DEĞİLDİR (yerel bilgi). */
     fun localBondedDevices(): List<Pair<String, String>> = runCatching {
         bluetoothAdapter?.bondedDevices
-            ?.map { (it.name ?: "İsimsiz cihaz") to it.address }
+            ?.map { (it.name ?: "Unnamed device") to it.address }
             ?.sortedBy { it.first.lowercase() }
             ?: emptyList()
     }.getOrDefault(emptyList())
@@ -2300,25 +2386,25 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     private fun hexDump(bytes: ByteArray): String = bytes.joinToString(" ") { "%02X".format(it) }
 
     fun setPhoneBtAction(connectPhone: Boolean, phoneMac: String, phoneName: String = "") {
-        if (!gateFeature("Telefon bağlantı eylemi")) return
+        if (!gateFeature("Phone connection action")) return
         val cmd = QcyProtocol.createPhoneBtActionCommand(if (connectPhone) 1 else 0, phoneMac)
         if (cmd != null) {
             sendCommand(cmd)
             refreshMultipointDevices()
-            val actionText = if (connectPhone) "bağlanıyor" else "bağlantısı kesildi"
+            val actionText = if (connectPhone) "connecting" else "disconnected"
             com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-                .speak("${phoneName.ifEmpty { "İkincil cihaz" }} $actionText")
+                .speak("${phoneName.ifEmpty { "Second device" }} $actionText")
         }
     }
 
     fun setChannelBalance(balance: Int) {
-        if (!gateFeature("Kanal dengesi")) return
+        if (!gateFeature("Channel balance")) return
         _deviceState.update { it.copy(channelBalance = balance) }
         sendCommand(QcyProtocol.createChannelBalanceCommand(balance))
     }
 
     fun setPromptVolume(volume: Int) {
-        if (!gateFeature("Sesli bildirim seviyesi")) return
+        if (!gateFeature("Voice prompt volume")) return
         // Firmware tone must stay at 0 unless the user explicitly chose the English
         // firmware voice - the slider is disabled otherwise, this is the hard guard.
         if (VoiceSettings.getVoiceSource(appContext) != VoiceSource.FIRMWARE_EN) {
@@ -2332,11 +2418,11 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             VoiceSettings.setSavedFirmwarePromptLevel(appContext, safe)
         }
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .speak("İstem sesi seviye $safe")
+            .speak("Prompt volume level $safe")
     }
 
     fun applyVoiceSource(source: VoiceSource) {
-        if (!gateFeature("Ses kaynağı")) return
+        if (!gateFeature("Voice source")) return
         VoiceSettings.setVoiceSource(appContext, source)
         when (source) {
             VoiceSource.AEGIS_TR, VoiceSource.OFF -> {
@@ -2384,7 +2470,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     }
 
     fun triggerFindBeep(left: Boolean, right: Boolean, sendFirmware: Boolean = true) {
-        if (!gateFeature("Bulma sinyali")) return
+        if (!gateFeature("Find signal")) return
         val start = left || right
         if (start) {
             com.aegissoft.qcybutmod.core.audio.EarbudAudioLocator.startBeep(left, right, appContext)
@@ -2399,7 +2485,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     }
 
     fun startFitTest() {
-        if (!gateFeature("Uyum testi")) return
+        if (!gateFeature("Fit test")) return
         sendCommand(QcyProtocol.createFitTestCommand(true))
     }
 
@@ -2408,7 +2494,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     }
 
     fun setTouchGesture(keyId: Int, functionId: Int, earbudName: String = "", gestureName: String = "") {
-        if (!gateFeature("Dokunma hareketi")) return
+        if (!gateFeature("Touch gesture")) return
         _deviceState.update { current ->
             val newMap = current.keyMappings.toMutableMap()
             newMap[keyId] = functionId
@@ -2439,13 +2525,13 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             scheduleStateVerification(QcyProtocol.CMD_KEY_FUNCTIONS)
         }
 
-        val funcName = GestureFunctions.functionList.find { it.first == functionId }?.second ?: "Yeni işlev"
+        val funcName = GestureFunctions.functionList.find { it.first == functionId }?.second ?: "New function"
         if (earbudName.isNotEmpty() && gestureName.isNotEmpty()) {
             com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
                 .announceKeyAction(earbudName, gestureName, funcName)
         } else {
             com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-                .speak("Dokunmatik jest ayarlandı: $funcName")
+                .speak("Touch gesture set: $funcName")
         }
     }
 
@@ -2455,7 +2541,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
         rightBands: List<EqBand>,
         stereoLinked: Boolean
     ) {
-        if (!gateFeature("Ekolayzır")) return
+        if (!gateFeature("Equalizer")) return
         val eqType = when (presetId) {
             "flat" -> 1
             "pop" -> 2
@@ -2500,7 +2586,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     }
 
     fun sendParametricEqDirect(eqPayload: ByteArray) {
-        if (!gateFeature("Ekolayzır")) return
+        if (!gateFeature("Equalizer")) return
         val ch = eqChar
         if (ch != null) {
             val payloadWithHeader = if (eqPayload.size == 10) {
@@ -2511,22 +2597,22 @@ class BleConnectionManager private constructor(private val appContext: Context) 
     }
 
     fun sendChannelEq(isLeft: Boolean, gains: ByteArray) {
-        if (!gateFeature("Kanal ekolayzırı")) return
+        if (!gateFeature("Channel equalizer")) return
         val cmdId = if (isLeft) QcyProtocol.CMD_LEFT_CHANNEL_EQ else QcyProtocol.CMD_RIGHT_CHANNEL_EQ
         val packet = QcyProtocol.packFrame(cmdId, *gains)
         sendCommand(packet)
     }
 
     fun factoryReset() {
-        if (!gateFeature("Fabrika ayarları")) return
+        if (!gateFeature("Factory reset")) return
         sendCommand(QcyProtocol.createFactoryResetCommand())
         sendCommand(QcyProtocol.createResetDefaultCommand())
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .speak("Kulaklık fabrika ayarlarına sıfırlandı")
+            .speak("Headset reset to factory settings")
     }
 
     fun renameDevice(newName: String) {
-        if (!gateFeature("Cihaz adı")) return
+        if (!gateFeature("Device name")) return
         if (newName.isBlank()) return
         _deviceState.update { it.copy(modelName = newName) }
         sendCommand(QcyProtocol.createDeviceRenameCommand(newName))
@@ -2542,7 +2628,7 @@ class BleConnectionManager private constructor(private val appContext: Context) 
             }
         }
         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(appContext)
-            .speak("Kulaklık adı $newName olarak güncellendi")
+            .speak("Headset renamed to $newName")
     }
 
     // --- Official QCY App Conflict Helpers & Device Unpair ---

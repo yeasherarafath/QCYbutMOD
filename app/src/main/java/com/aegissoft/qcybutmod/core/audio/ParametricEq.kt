@@ -19,13 +19,13 @@ object ParametricEq {
     val STANDARD_FREQUENCIES = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 
     val PRESETS = listOf(
-        EqPreset("flat", "Düz (Referans)", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
-        EqPreset("bass_boost", "Derin Bas", listOf(6f, 5f, 4f, 2f, 0f, -1f, 0f, 1f, 2f, 3f)),
-        EqPreset("pop", "Pop / Vokal", listOf(-1f, 1f, 2f, 4f, 5f, 4f, 3f, 2f, 1f, 0f)),
-        EqPreset("rock", "Rock / Canlı", listOf(5f, 4f, 2f, -1f, -2f, 0f, 2f, 4f, 5f, 6f)),
-        EqPreset("vocal", "Net Konuşma", listOf(-3f, -2f, 0f, 2f, 4f, 5f, 4f, 2f, 0f, -1f)),
-        EqPreset("electronic", "Elektronik / EDM", listOf(6f, 5f, 3f, 0f, -2f, 1f, 3f, 5f, 6f, 5f)),
-        EqPreset("treble", "Tiz / Detay", listOf(-2f, -1f, 0f, 0f, 1f, 2f, 4f, 6f, 7f, 8f))
+        EqPreset("flat", "Flat (Reference)", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
+        EqPreset("bass_boost", "Deep Bass", listOf(6f, 5f, 4f, 2f, 0f, -1f, 0f, 1f, 2f, 3f)),
+        EqPreset("pop", "Pop / Vocal", listOf(-1f, 1f, 2f, 4f, 5f, 4f, 3f, 2f, 1f, 0f)),
+        EqPreset("rock", "Rock / Live", listOf(5f, 4f, 2f, -1f, -2f, 0f, 2f, 4f, 5f, 6f)),
+        EqPreset("vocal", "Clear Speech", listOf(-3f, -2f, 0f, 2f, 4f, 5f, 4f, 2f, 0f, -1f)),
+        EqPreset("electronic", "Electronic / EDM", listOf(6f, 5f, 3f, 0f, -2f, 1f, 3f, 5f, 6f, 5f)),
+        EqPreset("treble", "Treble / Detail", listOf(-2f, -1f, 0f, 0f, 1f, 2f, 4f, 6f, 7f, 8f))
     )
 
     fun createDefaultBands(): List<EqBand> {

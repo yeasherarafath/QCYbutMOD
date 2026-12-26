@@ -16,5 +16,5 @@ fun applyPhoneStatusPush(
         }
     }
     return if (known) merged
-    else merged + ConnectedPhone(mac, "Bilinmeyen cihaz ($mac)", isConnected = true, isAudioActive = isAudioActive)
+    else merged + ConnectedPhone(mac, "Unknown device ($mac)", isConnected = true, isAudioActive = isAudioActive)
 }

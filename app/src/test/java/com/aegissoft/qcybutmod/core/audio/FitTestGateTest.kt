@@ -13,7 +13,7 @@ class FitTestGateTest {
         val failed = FitTestManager.gateFailureFor(QcyDeviceState(isConnected = false))
         assertNotNull(failed)
         assertTrue(failed!!.kind == FitTestError.NOT_CONNECTED)
-        assertTrue(failed.reason.startsWith("Kulaklık bağlı değil"))
+        assertTrue(failed.reason.startsWith("Headset not connected"))
     }
 
     @Test

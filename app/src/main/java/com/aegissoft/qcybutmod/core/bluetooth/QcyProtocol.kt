@@ -452,13 +452,13 @@ object QcyProtocol {
                 val nameStr = try {
                     String(payload, offset + 8, nameEnd - (offset + 8), Charsets.UTF_8).trim()
                 } catch (e: Exception) {
-                    "Cihaz ($macStr)"
+                    "Device ($macStr)"
                 }
                 val isConn = (status == 2 || status == 3)
                 list.add(
                     ConnectedPhone(
                         mac = macStr,
-                        name = if (nameStr.isNotEmpty()) nameStr else "Cihaz ($macStr)",
+                        name = if (nameStr.isNotEmpty()) nameStr else "Device ($macStr)",
                         isConnected = isConn,
                         isAudioActive = (status == 3)
                     )

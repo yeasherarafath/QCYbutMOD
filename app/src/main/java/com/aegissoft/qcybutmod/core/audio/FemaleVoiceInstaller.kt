@@ -58,7 +58,7 @@ object FemaleVoiceInstaller {
         return runCatching {
             val intent = intentFor(step)
             context.startActivity(
-                if (step.startsWith("market:")) Intent.createChooser(intent, "Uygulama seçin") else intent
+                if (step.startsWith("market:")) Intent.createChooser(intent, "Choose an app") else intent
             )
             true
         }.getOrDefault(false)
@@ -66,8 +66,8 @@ object FemaleVoiceInstaller {
 
     /** Elle takip için 3 satır kılavuz (TTS ayarları ekranı hedeflenirse gösterilir). */
     val guidance: List<String> = listOf(
-        "Google TTS (Metin okuma) motorunu seçin",
-        "Ses verilerini yükle → Türkçe → Kadın sesi indirin",
-        "Uygulamaya dönünce kart hazır görünmelidir"
+        "Select the Google text-to-speech engine",
+        "Install voice data → English → download a female voice",
+        "This card should show Ready when you return to the app"
     )
 }

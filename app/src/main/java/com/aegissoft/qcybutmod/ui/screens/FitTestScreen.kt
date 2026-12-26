@@ -98,7 +98,7 @@ fun FitTestScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
-                    contentDescription = "Geri",
+                    contentDescription = "Back",
                     tint = theme.primary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -106,13 +106,13 @@ fun FitTestScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Kulak Uyum & Akustik Testi",
+                    text = "Ear Fit & Acoustic Test",
                     color = TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Silikon uçların kulağa oturma kontrolü",
+                    text = "Checks how well the silicone tips fit",
                     color = TextSecondary,
                     fontSize = 12.sp
                 )
@@ -137,7 +137,7 @@ fun FitTestScreen(
                     }
                     Icon(
                         imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = "Test Yapılıyor",
+                        contentDescription = "Testing",
                         tint = theme.primary,
                         modifier = Modifier.size(64.dp)
                     )
@@ -146,7 +146,7 @@ fun FitTestScreen(
                     val comp = testState as FitTestState.Completed
                     Icon(
                         imageVector = if (comp.overallPassed) Icons.Rounded.Verified else Icons.Rounded.WarningAmber,
-                        contentDescription = "Sonuç",
+                        contentDescription = "Result",
                         tint = if (comp.overallPassed) SuccessGreen else WarningAmber,
                         modifier = Modifier.size(64.dp)
                     )
@@ -154,7 +154,7 @@ fun FitTestScreen(
                 else -> {
                     Icon(
                         imageVector = Icons.Rounded.Headphones,
-                        contentDescription = "Kulaklık",
+                        contentDescription = "Headset",
                         tint = theme.primary,
                         modifier = Modifier.size(64.dp)
                     )
@@ -168,14 +168,14 @@ fun FitTestScreen(
         when (testState) {
             is FitTestState.Idle -> {
                 Text(
-                    text = "Kulaklıkları takın ve sessiz bir ortamda kalın.",
+                    text = "Put the earbuds in and stay somewhere quiet.",
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Test sırasında kısa bir akustik sinyal çalınacak ve mikrofonlar sızdırmazlığı ölçecektir.",
+                    text = "A short sound will play while the microphones measure the seal.",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -183,14 +183,14 @@ fun FitTestScreen(
             }
             is FitTestState.InProgress -> {
                 Text(
-                    text = "Akustik Analiz Yapılıyor...",
+                    text = "Analysing Sound...",
                     color = theme.primary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Lütfen kulaklıkları hareket ettirmeyin ve konuşmayın.",
+                    text = "Please don't move the earbuds or talk.",
                     color = TextSecondary,
                     fontSize = 13.sp
                 )
@@ -199,7 +199,7 @@ fun FitTestScreen(
                 val comp = testState as FitTestState.Completed
                 AegisCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = if (comp.overallPassed) "Mükemmel Akustik Uyum" else "Uyum Sorunu Tespit Edildi",
+                        text = if (comp.overallPassed) "Excellent Fit" else "Fit Problem Found",
                         color = if (comp.overallPassed) SuccessGreen else WarningAmber,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
@@ -210,7 +210,7 @@ fun FitTestScreen(
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(text = "Sol Kulaklık", color = TextSecondary, fontSize = 13.sp)
+                            Text(text = "Left Earbud", color = TextSecondary, fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -221,7 +221,7 @@ fun FitTestScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (comp.leftGood) "İyi Uyum" else "Hava Kaçağı",
+                                    text = if (comp.leftGood) "Good Fit" else "Air Leak",
                                     color = if (comp.leftGood) SuccessGreen else DangerRed,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
@@ -229,7 +229,7 @@ fun FitTestScreen(
                             }
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(text = "Sağ Kulaklık", color = TextSecondary, fontSize = 13.sp)
+                            Text(text = "Right Earbud", color = TextSecondary, fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -240,7 +240,7 @@ fun FitTestScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (comp.rightGood) "İyi Uyum" else "Hava Kaçağı",
+                                    text = if (comp.rightGood) "Good Fit" else "Air Leak",
                                     color = if (comp.rightGood) SuccessGreen else DangerRed,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
@@ -251,7 +251,7 @@ fun FitTestScreen(
                     if (!comp.overallPassed) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "İpucu: Farklı boyuttaki silikon uçları deneyin veya kulaklığı hafifçe çevirerek oturtun.",
+                            text = "Tip: Try a different size of silicone tip, or twist the earbud gently until it sits well.",
                             color = TextTertiary,
                             fontSize = 11.sp
                         )
@@ -264,28 +264,28 @@ fun FitTestScreen(
                 val solution: String
                 val failIcon = when (failed.kind) {
                     FitTestError.NOT_CONNECTED -> {
-                        title = "Kulaklık Bağlı Değil"
-                        solution = "Kulaklığı bağlayıp tekrar deneyin."
+                        title = "Headset Not Connected"
+                        solution = "Connect the headset and try again."
                         Icons.Rounded.BluetoothDisabled
                     }
                     FitTestError.PERMISSION_DENIED -> {
-                        title = "Mikrofon İznı Gerekli"
-                        solution = "Akustik test, telefon mikrofonuyla ölçüm yapar."
+                        title = "Microphone Permission Needed"
+                        solution = "The fit test measures with the phone microphone."
                         Icons.Rounded.MicOff
                     }
                     FitTestError.SCO_UNAVAILABLE -> {
-                        title = "Bluetooth Ses Profili Kullanılamıyor"
-                        solution = "Kulaklığı yeniden bağlayın; başka bir uygulama sesi meşgul ediyor olabilir."
+                        title = "Bluetooth Audio Profile Unavailable"
+                        solution = "Reconnect the headset; another app may be using the audio."
                         Icons.Rounded.BluetoothAudio
                     }
                     FitTestError.LOW_CONFIDENCE -> {
-                        title = "Sonuç Güvenilir Değil"
-                        solution = "Sessiz bir ortamda, kulaklıklar takılıyken tekrar deneyin."
+                        title = "Result Not Reliable"
+                        solution = "Try again somewhere quiet with the earbuds in."
                         Icons.Rounded.Info
                     }
                     FitTestError.UNKNOWN -> {
-                        title = "Test Başarısız Oldu"
-                        solution = "Birkaç saniye sonra tekrar deneyin."
+                        title = "Test Failed"
+                        solution = "Try again in a few seconds."
                         Icons.Rounded.ErrorOutline
                     }
                 }
@@ -315,7 +315,7 @@ fun FitTestScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Çözüm: $solution",
+                        text = "Solution: $solution",
                         color = TextTertiary,
                         fontSize = 11.sp
                     )
@@ -341,12 +341,12 @@ fun FitTestScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Uygulama ayarlarını aç", color = theme.primary, fontSize = 13.sp)
+                            Text("Open app settings", color = theme.primary, fontSize = 13.sp)
                         }
                     } else {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Tekrar denemek için aşağıdaki butonu kullanın.",
+                            text = "Use the button below to try again.",
                             color = TextTertiary,
                             fontSize = 11.sp
                         )
@@ -369,13 +369,13 @@ fun FitTestScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Mikrofon izni gerekli",
+                            text = "Microphone permission needed",
                             color = WarningAmber,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Testi başlatmak için mikrofon iznini verin.",
+                            text = "Allow microphone access to start the test.",
                             color = TextTertiary,
                             fontSize = 11.sp
                         )
@@ -402,7 +402,7 @@ fun FitTestScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Uygulama ayarlarını aç", color = theme.primary, fontSize = 13.sp)
+                    Text("Open app settings", color = theme.primary, fontSize = 13.sp)
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -432,9 +432,9 @@ fun FitTestScreen(
         ) {
             Text(
                 text = when (testState) {
-                    is FitTestState.InProgress -> "Durdur"
-                    is FitTestState.Completed -> "Tekrar Test Et"
-                    else -> "Testi Başlat"
+                    is FitTestState.InProgress -> "Stop"
+                    is FitTestState.Completed -> "Test Again"
+                    else -> "Start Test"
                 },
                 color = OledBlack,
                 fontWeight = FontWeight.Bold,

@@ -59,11 +59,11 @@ object AegisLogger {
     }
 
     fun getLogText(): String {
-        val file = logFile ?: return "Log dosyası hazır değil"
+        val file = logFile ?: return "Log file isn't ready"
         return try {
-            if (file.exists()) file.readText() else "Log dosyası boş"
+            if (file.exists()) file.readText() else "Log file is empty"
         } catch (e: Exception) {
-            "Log okunamadı: ${e.message}"
+            "Could not read log: ${e.message}"
         }
     }
 
@@ -71,7 +71,7 @@ object AegisLogger {
         val file = logFile ?: return
         try {
             if (file.exists()) file.delete()
-            i("AegisLogger", "=== Loglar Temizlendi ===")
+            i("AegisLogger", "=== Logs Cleared ===")
         } catch (ignored: Exception) {}
     }
 }

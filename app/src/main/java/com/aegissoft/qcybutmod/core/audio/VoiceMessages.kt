@@ -1,42 +1,42 @@
 package com.aegissoft.qcybutmod.core.audio
 
 object VoiceMessages {
-    const val ANC_OFF = "Normal mod"
-    const val ANC_ON = "Gürültü engelleme"
-    const val TRANSPARENCY = "Şeffaf mod"
+    const val ANC_OFF = "Normal mode"
+    const val ANC_ON = "Noise cancelling"
+    const val TRANSPARENCY = "Transparency mode"
 
-    const val GAME_MODE = "Oyun modu"
-    const val IN_EAR = "Kulak algılama"
-    const val SLEEP_MODE = "Uyku modu"
-    const val LDAC = "LDAC yüksek çözünürlüklü ses"
-    const val MULTIPOINT = "Çift cihaz bağlantısı"
+    const val GAME_MODE = "Game mode"
+    const val IN_EAR = "In-ear detection"
+    const val SLEEP_MODE = "Sleep mode"
+    const val LDAC = "LDAC high-resolution audio"
+    const val MULTIPOINT = "Dual-device connection"
 
-    const val WARNING_BOTH_EARBUDS = "Gürültü engelleme için her iki kulaklığın da takılı olması gerekir"
-    const val STATE_ON = "açıldı"
-    const val STATE_OFF = "kapatıldı"
+    const val WARNING_BOTH_EARBUDS = "Noise cancelling needs both earbuds to be in"
+    const val STATE_ON = "on"
+    const val STATE_OFF = "off"
 
     fun featureChanged(featureName: String, enabled: Boolean): String {
         return "$featureName ${if (enabled) STATE_ON else STATE_OFF}"
     }
 
     fun connection(modelName: String, batteryPercent: Int): String {
-        val battText = if (batteryPercent in 1..100) ", şarj yüzde $batteryPercent" else ""
-        return "$modelName bağlandı$battText"
+        val battText = if (batteryPercent in 1..100) ", battery $batteryPercent percent" else ""
+        return "$modelName connected$battText"
     }
 
     fun disconnection(modelName: String): String {
-        return "$modelName bağlantısı kesildi"
+        return "$modelName disconnected"
     }
 
     fun battery(left: Int, right: Int, caseLevel: Int): String {
         val parts = mutableListOf<String>()
-        if (left in 0..100) parts.add("sol kulaklık yüzde $left")
-        if (right in 0..100) parts.add("sağ kulaklık yüzde $right")
-        if (caseLevel in 0..100) parts.add("şarj kutusu yüzde $caseLevel")
+        if (left in 0..100) parts.add("left earbud $left percent")
+        if (right in 0..100) parts.add("right earbud $right percent")
+        if (caseLevel in 0..100) parts.add("charging case $caseLevel percent")
         return if (parts.isNotEmpty()) {
-            "Pil durumu: ${parts.joinToString(", ")}"
+            "Battery status: ${parts.joinToString(", ")}"
         } else {
-            "Pil seviyesi okunamıyor"
+            "Battery level can't be read"
         }
     }
 
@@ -46,8 +46,8 @@ object VoiceMessages {
         val cleanAction = actionName.trim()
         return buildString {
             if (cleanEarbud.isNotEmpty()) append("$cleanEarbud, ")
-            if (cleanGesture.isNotEmpty()) append("$cleanGesture için ")
-            append("$cleanAction olarak ayarlandı")
+            if (cleanGesture.isNotEmpty()) append("$cleanGesture ")
+            append("set to $cleanAction")
         }
     }
 }

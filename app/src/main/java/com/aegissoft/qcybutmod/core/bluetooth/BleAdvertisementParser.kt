@@ -18,6 +18,7 @@ data class DiscoveredQcyDevice(
     val isBonded: Boolean = false,
     val isReachable: Boolean = true,
     val isAudioConnected: Boolean = false,
+    val batteryHex: String = "",
     val lastSeenTimestamp: Long = System.currentTimeMillis()
 )
 
@@ -100,7 +101,7 @@ object BleAdvertisementParser {
             val vendorId = guessVendorIdFromName(safeName)
             val info = ProductDatabase.getProduct(vendorId)
             return DiscoveredQcyDevice(
-                deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Aygıtı")) info.title else safeName,
+                deviceName = if (info.title.isNotEmpty() && !info.title.startsWith("QCY Device")) info.title else safeName,
                 bleAddress = device.address,
                 classicMac = null,
                 vendorId = vendorId,
@@ -130,13 +131,13 @@ object BleAdvertisementParser {
         val vendorId = (vidHigh shl 8) or vidLow
 
         var productInfo = ProductDatabase.getProduct(vendorId)
-        var vendorKnown = productInfo.title.isNotEmpty() && !productInfo.title.startsWith("QCY Aygıtı")
+        var vendorKnown = productInfo.title.isNotEmpty() && !productInfo.title.startsWith("QCY Device")
         val finalVendorId = if (vendorKnown) {
             vendorId
         } else {
             val altVendorId = (vidLow shl 8) or vidHigh
             val altProduct = ProductDatabase.getProduct(altVendorId)
-            if (altProduct.title.isNotEmpty() && !altProduct.title.startsWith("QCY Aygıtı")) {
+            if (altProduct.title.isNotEmpty() && !altProduct.title.startsWith("QCY Device")) {
                 productInfo = altProduct
                 vendorKnown = true
                 altVendorId
@@ -201,7 +202,7 @@ object BleAdvertisementParser {
             }
         } else null
 
-        val displayName = if (productInfo.title.isNotEmpty() && !productInfo.title.startsWith("QCY Aygıtı")) {
+        val displayName = if (productInfo.title.isNotEmpty() && !productInfo.title.startsWith("QCY Device")) {
             productInfo.title
         } else {
             rawDeviceName
@@ -216,7 +217,8 @@ object BleAdvertisementParser {
             productInfo = productInfo,
             battery = battery,
             rssi = rssi,
-            isReachable = true
+            isReachable = true,
+            batteryHex = data.copyOfRange(5, 8).joinToString(" ") { "%02X".format(it) }
         )
     }
 

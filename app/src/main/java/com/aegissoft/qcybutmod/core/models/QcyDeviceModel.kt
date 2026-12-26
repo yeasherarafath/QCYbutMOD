@@ -14,17 +14,17 @@ data class QcyBatteryInfo(
 }
 
 enum class AncMode(val id: Int, val title: String) {
-    OFF(0, "Normal (Kapalı)"),
-    ANC(1, "Gürültü Engelleme"),
-    TRANSPARENCY(2, "Şeffaf Mod")
+    OFF(0, "Normal (Off)"),
+    ANC(1, "Noise Cancelling"),
+    TRANSPARENCY(2, "Transparency")
 }
 
 enum class AncSubScene(val id: Int, val title: String) {
-    ADAPTIVE(5, "Adaptif"),
-    INDOOR(1, "İç Mekan"),
-    COMMUTE(2, "Yolculuk"),
-    NOISY(3, "Kalabalık"),
-    ANTI_WIND(4, "Rüzgar Önleme")
+    ADAPTIVE(5, "Adaptive"),
+    INDOOR(1, "Indoor"),
+    COMMUTE(2, "Commute"),
+    NOISY(3, "Noisy"),
+    ANTI_WIND(4, "Anti-wind")
 }
 
 data class QcyDeviceState(
@@ -34,6 +34,7 @@ data class QcyDeviceState(
     val classicMac: String = "",
     val isConnected: Boolean = false,
     val battery: QcyBatteryInfo = QcyBatteryInfo(),
+    val lastCase: CaseReading? = null,
     val ancMode: AncMode = AncMode.ANC,
     val ancSubScene: AncSubScene = AncSubScene.ADAPTIVE,
     val ancLevel: Int = 3, // 1 to 5
@@ -82,14 +83,14 @@ object GestureFunctions {
     const val ANC_TOGGLE = 11 // Official melobuds_pro_19786_panel.json cmd="11" (0x0B) for ANC mode
 
     val functionList = listOf(
-        NONE to "İşlevsiz",
-        PLAY_PAUSE to "Oynat / Duraklat",
-        NEXT_TRACK to "Sonraki Parça",
-        PREV_TRACK to "Önceki Parça",
-        VOLUME_UP to "Ses Aç (+)",
-        VOLUME_DOWN to "Ses Kıs (-)",
-        ANC_TOGGLE to "ANC / Şeffaf Geçişi",
-        GAME_MODE to "Oyun Modu (Düşük Gecikme)",
-        VOICE_ASSISTANT to "Sesli Asistan"
+        NONE to "No function",
+        PLAY_PAUSE to "Play / Pause",
+        NEXT_TRACK to "Next Track",
+        PREV_TRACK to "Previous Track",
+        VOLUME_UP to "Volume Up (+)",
+        VOLUME_DOWN to "Volume Down (-)",
+        ANC_TOGGLE to "ANC / Transparency Switch",
+        GAME_MODE to "Game Mode (Low Latency)",
+        VOICE_ASSISTANT to "Voice Assistant"
     )
 }

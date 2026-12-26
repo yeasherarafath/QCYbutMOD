@@ -44,6 +44,14 @@ class VoiceGenderResolverTest {
         assertEquals("tr-tr-x-tmc-network", VoiceGenderResolver.pickVoiceName(voices, "male"))
     }
 
+    @Test fun englishIdsPickMatchingGender() {
+        val voices = listOf(
+            VoiceInfo("en-us-x-iol-local", 400), VoiceInfo("en-us-x-sfg-local", 400), VoiceInfo("en-US-language", 400)
+        )
+        assertEquals("en-us-x-sfg-local", VoiceGenderResolver.pickVoiceName(voices, "female"))
+        assertEquals("en-us-x-iol-local", VoiceGenderResolver.pickVoiceName(voices, "male"))
+    }
+
     @Test fun languageVoiceIsNotTreatedAsFemale() {
         assertFalse(VoiceGenderResolver.hasFemaleCandidate(listOf(VoiceInfo("tr-TR-language", 400))))
     }

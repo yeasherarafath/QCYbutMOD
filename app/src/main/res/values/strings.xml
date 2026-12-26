@@ -3,34 +3,34 @@
     <string name="app_title">QCYbutMOD</string>
     
     <!-- ANC Strings -->
-    <string name="anc_title">Gürültü Kontrolü</string>
-    <string name="anc_mode_anc">Gürültü Engelleme</string>
-    <string name="anc_mode_off">Normal (Kapalı)</string>
-    <string name="anc_mode_transparency">Şeffaf Mod</string>
+    <string name="anc_title">Noise Control</string>
+    <string name="anc_mode_anc">Noise Cancelling</string>
+    <string name="anc_mode_off">Normal (Off)</string>
+    <string name="anc_mode_transparency">Transparency</string>
     
     <!-- ANC Sub-scenes -->
-    <string name="scene_adaptive">Adaptif</string>
-    <string name="scene_indoor">İç Mekan</string>
-    <string name="scene_commute">Yolculuk</string>
-    <string name="scene_noisy">Kalabalık</string>
-    <string name="scene_anti_wind">Rüzgar Önleme</string>
+    <string name="scene_adaptive">Adaptive</string>
+    <string name="scene_indoor">Indoor</string>
+    <string name="scene_commute">Commute</string>
+    <string name="scene_noisy">Noisy</string>
+    <string name="scene_anti_wind">Anti-wind</string>
     
     <!-- Features -->
-    <string name="feature_game_mode">Oyun Modu (Düşük Gecikme)</string>
-    <string name="feature_ldac">LDAC Yüksek Kalite</string>
-    <string name="feature_in_ear">Takma / Çıkarma Algılama</string>
-    <string name="feature_sleep">Uyku Modu (Dokunmatik Kilitli)</string>
-    <string name="feature_multipoint">Çift Cihaz Bağlantısı (Multipoint)</string>
-    <string name="feature_fit_test">Kulak Ucu Sızdırmazlık Testi</string>
-    <string name="feature_find_earphone">Kulaklıklarımı Bul</string>
-    <string name="feature_balance">Kanal Dengesi (Sol/Sağ)</string>
-    <string name="feature_eq">10-Bant Parametrik Ekolayzer</string>
+    <string name="feature_game_mode">Game Mode (Low Latency)</string>
+    <string name="feature_ldac">LDAC High Quality</string>
+    <string name="feature_in_ear">In-Ear Detection</string>
+    <string name="feature_sleep">Sleep Mode (Touch Locked)</string>
+    <string name="feature_multipoint">Dual-Device Connection (Multipoint)</string>
+    <string name="feature_fit_test">Ear Tip Fit Test</string>
+    <string name="feature_find_earphone">Find My Earbuds</string>
+    <string name="feature_balance">Channel Balance (Left/Right)</string>
+    <string name="feature_eq">10-Band Parametric Equalizer</string>
     
     <!-- General -->
-    <string name="left_earbud">Sol Kulaklık</string>
-    <string name="right_earbud">Sağ Kulaklık</string>
-    <string name="charging_case">Şarj Kutusu</string>
-    <string name="connected">Bağlandı</string>
-    <string name="disconnected">Bağlantı Kesildi</string>
-    <string name="scanning">QCY Aygıtları Aranıyor…</string>
+    <string name="left_earbud">Left Earbud</string>
+    <string name="right_earbud">Right Earbud</string>
+    <string name="charging_case">Charging Case</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="scanning">Searching for QCY devices…</string>
 </resources>

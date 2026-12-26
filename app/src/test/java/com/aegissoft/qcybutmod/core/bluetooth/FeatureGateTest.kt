@@ -30,7 +30,7 @@ class FeatureGateTest {
             val result = FeatureGate.requireConnected(state, feature) as FeatureGate.GateResult.Blocked
             assertTrue(
                 "Reason must start with the connection warning",
-                result.reason.startsWith("Kulaklık bağlı değil")
+                result.reason.startsWith("Headset not connected")
             )
             assertTrue(
                 "Reason must include the blocked feature name",

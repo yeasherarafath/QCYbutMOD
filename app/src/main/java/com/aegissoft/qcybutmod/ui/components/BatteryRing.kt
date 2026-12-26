@@ -111,7 +111,7 @@ fun BatteryRing(
                     if (isCharging) {
                         Icon(
                             imageVector = Icons.Rounded.Bolt,
-                            contentDescription = "Şarj",
+                            contentDescription = "Charging",
                             tint = ChargingGold,
                             modifier = Modifier.size(12.dp)
                         )

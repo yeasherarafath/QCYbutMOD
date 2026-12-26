@@ -88,7 +88,7 @@ class QcyTileService : TileService() {
             tile.state = Tile.STATE_INACTIVE
             tile.label = "QCYbutMOD ANC"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = "Bağlı Değil"
+                tile.subtitle = "Not Connected"
             }
         } else {
             tile.state = when (state.ancMode) {
@@ -99,9 +99,9 @@ class QcyTileService : TileService() {
             tile.label = "QCYbutMOD ANC"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 tile.subtitle = when (state.ancMode) {
-                    AncMode.OFF -> "Kapalı"
-                    AncMode.ANC -> "ANC Açık (${state.ancSubScene.title})"
-                    AncMode.TRANSPARENCY -> "Şeffaf (${state.transparencyLevel}. Seviye)"
+                    AncMode.OFF -> "Off"
+                    AncMode.ANC -> "ANC On (${state.ancSubScene.title})"
+                    AncMode.TRANSPARENCY -> "Transparency (Level ${state.transparencyLevel})"
                 }
             }
         }

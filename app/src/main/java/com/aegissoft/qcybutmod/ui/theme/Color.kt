@@ -27,14 +27,14 @@ enum class AppThemeColor(
 ) {
     CRIMSON(
         id = "crimson",
-        title = "aegis Kırmızı (Varsayılan)",
+        title = "aegis Red (Default)",
         primaryColor = Color(0xFFFF1744),
         secondaryColor = Color(0xFFD50000),
         glow = Color(0x33FF1744)
     ),
     DYNAMIC(
         id = "dynamic",
-        title = "Sistem Dinamik (Material You)",
+        title = "System Dynamic (Material You)",
         primaryColor = Color(0xFFFF4B6E),
         secondaryColor = Color(0xFF7C4DFF),
         glow = Color(0x28FF4B6E),
@@ -42,35 +42,35 @@ enum class AppThemeColor(
     ),
     CYAN(
         id = "cyan",
-        title = "aegis Siber Turkuaz",
+        title = "aegis Cyber Turquoise",
         primaryColor = Color(0xFF00E5FF),
         secondaryColor = Color(0xFF00B8D4),
         glow = Color(0x3300E5FF)
     ),
     VIOLET(
         id = "violet",
-        title = "aegis Gece Moru",
+        title = "aegis Night Purple",
         primaryColor = Color(0xFFB388FF),
         secondaryColor = Color(0xFF7C4DFF),
         glow = Color(0x33B388FF)
     ),
     EMERALD(
         id = "emerald",
-        title = "aegis Zümrüt Yeşili",
+        title = "aegis Emerald Green",
         primaryColor = Color(0xFF00E676),
         secondaryColor = Color(0xFF00C853),
         glow = Color(0x3300E676)
     ),
     AMBER(
         id = "amber",
-        title = "aegis Altın Kehribar",
+        title = "aegis Golden Amber",
         primaryColor = Color(0xFFFFAB00),
         secondaryColor = Color(0xFFFF6D00),
         glow = Color(0x33FFAB00)
     ),
     COBALT(
         id = "cobalt",
-        title = "aegis Kobalt Mavisi",
+        title = "aegis Cobalt Blue",
         primaryColor = Color(0xFF2979FF),
         secondaryColor = Color(0xFF2962FF),
         glow = Color(0x332979FF)

@@ -59,20 +59,20 @@ fun GestureScreen(
 
     val leftGestures = remember(state.keyMappings) {
         listOf(
-            GestureConfig("Tek Dokunma", 1, state.keyMappings[1] ?: GestureFunctions.NONE),
-            GestureConfig("Çift Dokunma", 3, state.keyMappings[3] ?: GestureFunctions.PLAY_PAUSE),
-            GestureConfig("Üç Dokunma", 5, state.keyMappings[5] ?: GestureFunctions.VOICE_ASSISTANT),
+            GestureConfig("Single Tap", 1, state.keyMappings[1] ?: GestureFunctions.NONE),
+            GestureConfig("Double Tap", 3, state.keyMappings[3] ?: GestureFunctions.PLAY_PAUSE),
+            GestureConfig("Triple Tap", 5, state.keyMappings[5] ?: GestureFunctions.VOICE_ASSISTANT),
             // 0x2B tablosu keyId 7/8 canlı kanıtlandı; modelden bağımsız hep görünür (kullanıcı talebi)
-            GestureConfig("Uzun Basma (2 sn)", 7, state.keyMappings[7] ?: GestureFunctions.NONE)
+            GestureConfig("Long Press (2 s)", 7, state.keyMappings[7] ?: GestureFunctions.NONE)
         )
     }
 
     val rightGestures = remember(state.keyMappings) {
         listOf(
-            GestureConfig("Tek Dokunma", 2, state.keyMappings[2] ?: GestureFunctions.NONE),
-            GestureConfig("Çift Dokunma", 4, state.keyMappings[4] ?: GestureFunctions.PLAY_PAUSE),
-            GestureConfig("Üç Dokunma", 6, state.keyMappings[6] ?: GestureFunctions.NEXT_TRACK),
-            GestureConfig("Uzun Basma (2 sn)", 8, state.keyMappings[8] ?: GestureFunctions.NONE)
+            GestureConfig("Single Tap", 2, state.keyMappings[2] ?: GestureFunctions.NONE),
+            GestureConfig("Double Tap", 4, state.keyMappings[4] ?: GestureFunctions.PLAY_PAUSE),
+            GestureConfig("Triple Tap", 6, state.keyMappings[6] ?: GestureFunctions.NEXT_TRACK),
+            GestureConfig("Long Press (2 s)", 8, state.keyMappings[8] ?: GestureFunctions.NONE)
         )
     }
 
@@ -86,7 +86,7 @@ fun GestureScreen(
         if (state.keyMappings[keyId] != requested) {
             Toast.makeText(
                 context,
-                "Uzun basma ayarı bu modelde desteklenmiyor olabilir — kulaklık eski değeri geri döndürdü.",
+                "This model may not support a long-press setting — the headset returned the old value.",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -94,7 +94,7 @@ fun GestureScreen(
     }
 
     fun updateGesture(config: GestureConfig, funcId: Int) {
-        val earbudName = if (selectedEarbud == 0) "Sol kulaklık" else "Sağ kulaklık"
+        val earbudName = if (selectedEarbud == 0) "Left earbud" else "Right earbud"
         bleManager.setTouchGesture(config.keyId, funcId, earbudName, config.gestureName)
         if (config.keyId == 7 || config.keyId == 8) longPressCheck = config.keyId to funcId
     }
@@ -132,7 +132,7 @@ fun GestureScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = "Geri",
+                        contentDescription = "Back",
                         tint = theme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -140,13 +140,13 @@ fun GestureScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Dokunmatik Jest Eşleme",
+                        text = "Touch Gestures",
                         color = TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Kulaklık dokunmatik sensör kontrolü",
+                        text = "Earbud touch sensor control",
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -164,7 +164,7 @@ fun GestureScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf(0 to "Sol Kulaklık (L)", 1 to "Sağ Kulaklık (R)").forEach { (idx, label) ->
+                listOf(0 to "Left Earbud (L)", 1 to "Right Earbud (R)").forEach { (idx, label) ->
                     val isSelected = selectedEarbud == idx
                     Box(
                         modifier = Modifier
@@ -212,9 +212,9 @@ fun GestureScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (selectedEarbud == 0) {
-                                "Bu cihazda sol kulaklıkta dokunmatik algılama yok"
+                                "The left earbud on this device has no touch control"
                             } else {
-                                "Bu cihazda sağ kulaklıkta dokunmatik algılama yok"
+                                "The right earbud on this device has no touch control"
                             },
                             color = WarningAmber,
                             fontWeight = FontWeight.Bold,
@@ -226,7 +226,7 @@ fun GestureScreen(
         } else {
             items(currentList.size) { index ->
                 val gesture = currentList[index]
-                val funcName = GestureFunctions.functionList.find { it.first == gesture.selectedFuncId }?.second ?: "Seçilmedi"
+                val funcName = GestureFunctions.functionList.find { it.first == gesture.selectedFuncId }?.second ?: "Not set"
 
                 AegisCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -253,7 +253,7 @@ fun GestureScreen(
                         }
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = "Düzenle",
+                            contentDescription = "Edit",
                             tint = TextTertiary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -270,7 +270,7 @@ fun GestureScreen(
             onDismissRequest = { dialogGestureTarget = null },
             title = {
                 Text(
-                    text = "${target.gestureName} İşlevi",
+                    text = "${target.gestureName} Function",
                     color = TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
@@ -310,7 +310,7 @@ fun GestureScreen(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "Seçili",
+                                        contentDescription = "Selected",
                                         tint = theme.primary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -323,7 +323,7 @@ fun GestureScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { dialogGestureTarget = null }) {
-                    Text(text = "Kapat", color = TextSecondary)
+                    Text(text = "Close", color = TextSecondary)
                 }
             },
             containerColor = DarkSurface,

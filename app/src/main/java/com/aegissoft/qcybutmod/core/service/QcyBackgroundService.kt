@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import com.aegissoft.qcybutmod.R
 import com.aegissoft.qcybutmod.core.bluetooth.BleConnectionManager
 import com.aegissoft.qcybutmod.core.models.AncMode
+import com.aegissoft.qcybutmod.core.models.caseText
 import com.aegissoft.qcybutmod.ui.MainActivity
 import kotlinx.coroutines.*
 
@@ -37,7 +38,7 @@ class QcyBackgroundService : Service() {
             } catch (e: Exception) {
                 // Android 14+ connectedDevice FGS için uygun izin yoksa fırlatır;
                 // bildirimsiz devam et, asla çökme.
-                Log.w(TAG, "FGS başlatılamadı, servis atlanıyor", e)
+                Log.w(TAG, "Could not start FGS, skipping service", e)
             }
         }
 
@@ -56,9 +57,9 @@ class QcyBackgroundService : Service() {
         createNotificationChannel()
 
         val initialNotif = buildNotification(
-            content = "L: --  •  R: --  •  Kutu: --",
-            title = "QCYbutMOD • Bağlı Değil",
-            subText = "Beklemede",
+            content = "L: --  •  R: --  •  Case: --",
+            title = "QCYbutMOD • Not Connected",
+            subText = "Idle",
             isConnected = false
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -66,7 +67,7 @@ class QcyBackgroundService : Service() {
                 startForeground(NOTIFICATION_ID, initialNotif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             } catch (e: Exception) {
                 // Android 14+ izin yoksa fırlatır; servis arka planda bildirimsiz devam etsin, çökme yok.
-                Log.w(TAG, "startForeground başarısız", e)
+                Log.w(TAG, "startForeground failed", e)
             }
         } else {
             startForeground(NOTIFICATION_ID, initialNotif)
@@ -77,21 +78,20 @@ class QcyBackgroundService : Service() {
                 if (state.isConnected) {
                     val leftLvl = state.battery.leftLevel
                     val rightLvl = state.battery.rightLevel
-                    val caseLvl = state.battery.caseLevel
 
-                    val leftStr = if (leftLvl in 0..100) "%$leftLvl" else "--"
-                    val rightStr = if (rightLvl in 0..100) "%$rightLvl" else "--"
-                    val caseStr = if (caseLvl in 0..100) "%$caseLvl" else "--"
+                    val leftStr = if (leftLvl in 0..100) "$leftLvl%" else "--"
+                    val rightStr = if (rightLvl in 0..100) "$rightLvl%" else "--"
+                    val caseStr = state.caseText(System.currentTimeMillis())
 
                     val ancStr = when (state.ancMode) {
-                        AncMode.OFF -> "Normal Mod"
-                        AncMode.ANC -> if (state.isAiAdaptiveAncOn) "AI Adaptif ANC" else "ANC (${state.ancSubScene.title})"
-                        AncMode.TRANSPARENCY -> "Şeffaf Mod (Seviye ${state.transparencyLevel})"
+                        AncMode.OFF -> "Normal Mode"
+                        AncMode.ANC -> if (state.isAiAdaptiveAncOn) "AI Adaptive ANC" else "ANC (${state.ancSubScene.title})"
+                        AncMode.TRANSPARENCY -> "Transparency (Level ${state.transparencyLevel})"
                     }
 
                     val title = "${state.modelName} • $ancStr"
-                    val content = "Sol: $leftStr  •  Sağ: $rightStr  •  Kutu: $caseStr"
-                    val subText = if (state.isGameModeOn) "Oyun Modu Açık" else "QCYbutMOD"
+                    val content = "Left: $leftStr  •  Right: $rightStr  •  Case: $caseStr"
+                    val subText = if (state.isGameModeOn) "Game Mode On" else "QCYbutMOD"
 
                     val updatedNotification = buildNotification(
                         content = content,
@@ -104,9 +104,9 @@ class QcyBackgroundService : Service() {
                     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     manager.notify(NOTIFICATION_ID, updatedNotification)
                 } else {
-                    val title = "${state.modelName.ifBlank { "QCYbutMOD" }} • Bağlı Değil"
-                    val content = "Sol: --  •  Sağ: --  •  Kutu: --"
-                    val subText = "Bağlantı Kesildi"
+                    val title = "${state.modelName.ifBlank { "QCYbutMOD" }} • Not Connected"
+                    val content = "Left: --  •  Right: --  •  Case: ${state.caseText(System.currentTimeMillis())}"
+                    val subText = "Disconnected"
 
                     val updatedNotification = buildNotification(
                         content = content,
@@ -197,12 +197,12 @@ class QcyBackgroundService : Service() {
         )
 
         val nextAncText = when (currentAnc) {
-            AncMode.OFF -> "Mod: ANC"
-            AncMode.ANC -> "Mod: Şeffaf"
-            AncMode.TRANSPARENCY -> "Mod: Normal"
+            AncMode.OFF -> "Mode: ANC"
+            AncMode.ANC -> "Mode: Transparency"
+            AncMode.TRANSPARENCY -> "Mode: Normal"
         }
 
-        val gameText = if (isGameOn) "Oyun: Açık" else "Oyun: Kapalı"
+        val gameText = if (isGameOn) "Game: On" else "Game: Off"
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
@@ -224,9 +224,9 @@ class QcyBackgroundService : Service() {
         if (isConnected) {
             builder.addAction(R.drawable.ic_anc_tile, nextAncText, pAncIntent)
             builder.addAction(R.drawable.ic_anc_tile, gameText, pGameIntent)
-            builder.addAction(R.drawable.ic_anc_tile, "Bağlantıyı Kes", pDiscIntent)
+            builder.addAction(R.drawable.ic_anc_tile, "Disconnect", pDiscIntent)
         } else {
-            builder.addAction(R.drawable.ic_anc_tile, "Yeniden Bağlan", pReconnIntent)
+            builder.addAction(R.drawable.ic_anc_tile, "Reconnect", pReconnIntent)
         }
 
         return builder.build()
@@ -236,10 +236,10 @@ class QcyBackgroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "QCYbutMOD Cihaz Durumu",
+                "QCYbutMOD Device Status",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Bağlı QCY kulaklık durumu, anlık pil seviyeleri ve hızlı donanım kontrolleri"
+                description = "Connected QCY headset status, live battery levels and quick controls"
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

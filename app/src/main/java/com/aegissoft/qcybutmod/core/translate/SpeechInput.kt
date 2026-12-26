@@ -14,8 +14,8 @@ import android.speech.SpeechRecognizer
 import android.util.Log
 
 enum class MicSource(val title: String, val description: String) {
-    PHONE_MIC("Telefon Mikrofonu", "Karşıdaki konuşmacıyı dinlemek için telefon mikrofonunu kullanır"),
-    HEADSET_MIC("Kulaklık Mikrofonu", "Kendi sesinizi kulaklık üzerinden dinlemek için Bluetooth SCO kullanır")
+    PHONE_MIC("Phone Microphone", "Uses the phone microphone to listen to the other person"),
+    HEADSET_MIC("Headset Microphone", "Uses Bluetooth SCO to pick up your own voice through the headset")
 }
 
 interface SpeechInputListener {
@@ -127,7 +127,7 @@ class SpeechInput(private val context: Context) {
     private fun startInternalRecognizer() {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             Log.e(TAG, "Speech recognition is not available on this device")
-            listener?.onError(-1, "Cihazda ses tanıma hizmeti bulunamadı")
+            listener?.onError(-1, "No speech recognition service found on this device")
             return
         }
 
@@ -166,7 +166,7 @@ class SpeechInput(private val context: Context) {
             Log.e(TAG, "Failed to start SpeechRecognizer", e)
             isListening = false
             listener?.onStateChanged(false)
-            listener?.onError(-2, e.localizedMessage ?: "Ses tanıma başlatılamadı")
+            listener?.onError(-2, e.localizedMessage ?: "Speech recognition could not start")
         }
     }
 
@@ -207,14 +207,14 @@ class SpeechInput(private val context: Context) {
 
         override fun onError(error: Int) {
             val message = when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH -> "Ses anlaşılamadı"
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Ses zaman aşımı"
-                SpeechRecognizer.ERROR_NETWORK -> "Ağ bağlantı hatası"
-                SpeechRecognizer.ERROR_AUDIO -> "Mikrofon kayıt hatası"
-                SpeechRecognizer.ERROR_SERVER -> "Sunucu hatası"
-                SpeechRecognizer.ERROR_CLIENT -> "İstemci hatası"
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mikrofon izni gerekli"
-                else -> "Ses tanıma hatası ($error)"
+                SpeechRecognizer.ERROR_NO_MATCH -> "Speech not understood"
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech heard in time"
+                SpeechRecognizer.ERROR_NETWORK -> "Network connection error"
+                SpeechRecognizer.ERROR_AUDIO -> "Microphone recording error"
+                SpeechRecognizer.ERROR_SERVER -> "Server error"
+                SpeechRecognizer.ERROR_CLIENT -> "Client error"
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission needed"
+                else -> "Speech recognition error ($error)"
             }
             Log.w(TAG, "SpeechRecognizer error: $error ($message)")
 

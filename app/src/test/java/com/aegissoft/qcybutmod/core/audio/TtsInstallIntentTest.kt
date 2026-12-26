@@ -56,6 +56,6 @@ class TtsInstallIntentTest {
     @Test
     fun guidanceHasThreeLines() {
         assertEquals(3, FemaleVoiceInstaller.guidance.size)
-        assertTrue(FemaleVoiceInstaller.guidance[1].contains("Türkçe"))
+        assertTrue(FemaleVoiceInstaller.guidance[1].contains("English"))
     }
 }

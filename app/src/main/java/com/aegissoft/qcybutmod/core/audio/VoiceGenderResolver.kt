@@ -9,15 +9,21 @@ object VoiceGenderResolver {
     // Eski Android TR kodları: "tr-tr-x-trf-…" (female) / "tr-tr-x-trm-…" (male).
     // Yeni Google TTS TR paketi farklı kimlikler kullanır — crosstales RT-Voice ses
     // tablosuyla doğrulandı: cfs/efu/mfm = FEMALE; tmc/ama = MALE; "tr-TR-language" = nötr.
+    private val englishFemaleCodes = listOf("sfg", "tpc", "tpf", "iob", "iog")
+    private val englishMaleCodes = listOf("tpd", "iol", "iom")
+
+    private fun VoiceInfo.hasEnglishCode(codes: List<String>): Boolean =
+        codes.any { name.startsWith("en-us-x-$it", ignoreCase = true) }
+
     private fun VoiceInfo.isFemaleCoded(): Boolean =
         name.contains("female", ignoreCase = true) || name.contains("trf", ignoreCase = true) ||
             name.contains("-x-cfs-", ignoreCase = true) || name.contains("-x-efu-", ignoreCase = true) ||
-            name.contains("-x-mfm-", ignoreCase = true)
+            name.contains("-x-mfm-", ignoreCase = true) || hasEnglishCode(englishFemaleCodes)
 
     private fun VoiceInfo.isMaleCoded(): Boolean =
         (!name.contains("female", ignoreCase = true) && name.contains("male", ignoreCase = true)) ||
             name.contains("trm", ignoreCase = true) ||
-            name.contains("-x-tmc-", ignoreCase = true) || name.contains("-x-ama-", ignoreCase = true)
+            name.contains("-x-tmc-", ignoreCase = true) || name.contains("-x-ama-", ignoreCase = true) || hasEnglishCode(englishMaleCodes)
 
     fun hasFemaleCandidate(candidates: List<VoiceInfo>): Boolean =
         candidates.any { it.isFemaleCoded() }

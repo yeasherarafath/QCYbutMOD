@@ -31,7 +31,7 @@ class GeminiLiveEngine(private val context: Context) : TranslationEngine {
         }
     }
 
-    override val engineName: String = "Google Gemini Live AI (Bulut)"
+    override val engineName: String = "Google Gemini Live AI (Cloud)"
     override val isOffline: Boolean = false
 
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
@@ -43,7 +43,7 @@ class GeminiLiveEngine(private val context: Context) : TranslationEngine {
     override suspend fun prepare(sourceLang: SupportedLanguage, targetLang: SupportedLanguage): PrepareState {
         val apiKey = getApiKey(context)
         if (apiKey.isBlank()) {
-            return PrepareState.Error("Gemini API anahtarı ayarlanmamış. Lütfen Ayarlar bölümünden anahtarınızı kaydedin.")
+            return PrepareState.Error("Gemini API key not set. Please save your key in Settings.")
         }
         return PrepareState.Ready
     }
@@ -55,7 +55,7 @@ class GeminiLiveEngine(private val context: Context) : TranslationEngine {
     ): String = withContext(Dispatchers.IO) {
         val apiKey = getApiKey(context)
         if (apiKey.isBlank()) {
-            throw IllegalStateException("Gemini API anahtarı bulunamadı. Lütfen Ayarlar'dan ekleyin.")
+            throw IllegalStateException("Gemini API key not found. Please add it in Settings.")
         }
 
         val prompt = "You are an ultra-fast, direct speech translator for smart earbuds. " +
@@ -82,11 +82,12 @@ class GeminiLiveEngine(private val context: Context) : TranslationEngine {
             put("generationConfig", config)
         }
 
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$DEFAULT_MODEL:generateContent?key=$apiKey"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$DEFAULT_MODEL:generateContent"
         val requestBody = jsonBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
 
         val request = Request.Builder()
             .url(url)
+            .header("x-goog-api-key", apiKey)
             .post(requestBody)
             .build()
 
@@ -95,7 +96,7 @@ class GeminiLiveEngine(private val context: Context) : TranslationEngine {
                 val responseStr = response.body?.string() ?: ""
                 if (!response.isSuccessful) {
                     Log.e(TAG, "Gemini API error code ${response.code}: $responseStr")
-                    throw IllegalStateException("Gemini hatası: HTTP ${response.code}")
+                    throw IllegalStateException("Gemini error: HTTP ${response.code}")
                 }
 
                 val root = JSONObject(responseStr)

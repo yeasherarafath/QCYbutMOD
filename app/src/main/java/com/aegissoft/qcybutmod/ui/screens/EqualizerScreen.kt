@@ -72,7 +72,7 @@ fun EqualizerScreen(
             stereoLinked = (selectedChannelMode == 0)
         )
         if (!announceName.isNullOrBlank()) {
-            AegisVoiceAssistant.getInstance(context).speak("Ekolayzer $announceName moduna ayarlandı")
+            AegisVoiceAssistant.getInstance(context).speak("Equalizer set to $announceName")
         }
     }
 
@@ -101,7 +101,7 @@ fun EqualizerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = "Geri",
+                        contentDescription = "Back",
                         tint = theme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -109,13 +109,13 @@ fun EqualizerScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "$eqBands-Bant Parametrik Ekolayzer",
+                        text = "$eqBands-Band Parametric Equalizer",
                         color = TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Donanımsal Biquad IIR Filtreleme (000B & 0x20/0x22)",
+                        text = "Hardware Biquad IIR Filtering (000B & 0x20/0x22)",
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -132,7 +132,7 @@ fun EqualizerScreen(
         item {
             AegisCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Kanal Eşleme Modu",
+                    text = "Channel Link Mode",
                     color = TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
@@ -143,9 +143,9 @@ fun EqualizerScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        0 to "Stereo (Bağlı)",
-                        1 to "Sol Kulaklık",
-                        2 to "Sağ Kulaklık"
+                        0 to "Stereo (Linked)",
+                        1 to "Left Earbud",
+                        2 to "Right Earbud"
                     ).forEach { (mode, label) ->
                         val isSelected = selectedChannelMode == mode
                         FilterChip(
@@ -174,7 +174,7 @@ fun EqualizerScreen(
         item {
             Column {
                 Text(
-                    text = "Hazır Önayarlar (Presets)",
+                    text = "Presets",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -224,7 +224,7 @@ fun EqualizerScreen(
         item {
             AegisCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Frekans Kazanç Ayarları (-10dB / +10dB)",
+                    text = "Frequency Gain (-10dB / +10dB)",
                     color = TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
@@ -293,23 +293,23 @@ fun EqualizerScreen(
                             selectedPresetId = "flat"
                             leftBands = ParametricEq.createDefaultBands()
                             rightBands = ParametricEq.createDefaultBands()
-                            syncEqToEarbuds(presetId = "flat", announceName = "Varsayılan Düz")
+                            syncEqToEarbuds(presetId = "flat", announceName = "Default Flat")
                         },
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(text = "Sıfırla", color = TextSecondary)
+                        Text(text = "Reset", color = TextSecondary)
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))
 
                     Button(
                         onClick = {
-                            syncEqToEarbuds(presetId = selectedPresetId, announceName = "Özel")
+                            syncEqToEarbuds(presetId = selectedPresetId, announceName = "Custom")
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = theme.primary),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(text = "Kulaklığa Yaz", color = OledBlack, fontWeight = FontWeight.Bold)
+                        Text(text = "Save to Headset", color = OledBlack, fontWeight = FontWeight.Bold)
                     }
                 }
             }

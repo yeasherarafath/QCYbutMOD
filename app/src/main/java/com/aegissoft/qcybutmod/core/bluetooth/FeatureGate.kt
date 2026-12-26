@@ -15,7 +15,7 @@ object FeatureGate {
             GateResult.Allowed
         } else {
             GateResult.Blocked(
-                "Kulaklık bağlı değil — $feature yapılamaz. Kulaklığı bağlayıp tekrar deneyin."
+                "Headset not connected — $feature is unavailable. Connect it and try again."
             )
         }
 }

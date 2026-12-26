@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 
 enum class VoiceSource(val id: String, val title: String, val subtitle: String) {
-    AEGIS_TR("aegis_tr", "aegis (Türkçe)", "Türkçe sesli asistan konuşur, kulaklık sesi susturulur"),
-    FIRMWARE_EN("firmware_en", "Kulaklık (İngilizce)", "Kulaklığın dahili orijinal İngilizce sesleri çalar"),
-    OFF("off", "Kapalı", "Tüm sesli bildirimler kapatılır")
+    AEGIS_TR("aegis_tr", "aegis (English)", "The app's English voice speaks and the headset's own voice is muted"),
+    FIRMWARE_EN("firmware_en", "Headset (built-in English)", "Plays the headset's original built-in English prompts"),
+    OFF("off", "Off", "Turns off all voice prompts")
 }
 
 object VoiceSettings {

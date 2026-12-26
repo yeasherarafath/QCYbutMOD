@@ -73,7 +73,7 @@ object ProductDatabase {
     }
 
     fun getProduct(vendorId: Int): ProductInfo {
-        return memoryDb[vendorId] ?: ProductInfo(vendorId, "QCY Aygıtı (0x${vendorId.toString(16).uppercase()})", "")
+        return memoryDb[vendorId] ?: ProductInfo(vendorId, "QCY Device (0x${vendorId.toString(16).uppercase()})", "")
     }
 
     fun findProductByName(name: String): ProductInfo? {

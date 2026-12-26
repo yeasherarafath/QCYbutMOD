@@ -119,7 +119,7 @@ fun LiveTranslateScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ArrowBack,
-                            contentDescription = "Geri",
+                            contentDescription = "Back",
                             tint = TextPrimary
                         )
                     }
@@ -128,13 +128,13 @@ fun LiveTranslateScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Canlı Çeviri",
+                            text = "Live Translation",
                             color = TextPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Kulaklık Çift Dilli Sesli Asistan",
+                            text = "Two-Way Voice Translator for Earbuds",
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -149,7 +149,7 @@ fun LiveTranslateScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.History,
-                            contentDescription = "Geçmiş",
+                            contentDescription = "History",
                             tint = TextSecondary
                         )
                     }
@@ -163,7 +163,7 @@ fun LiveTranslateScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
-                            contentDescription = "Çeviri Motoru",
+                            contentDescription = "Translation Engine",
                             tint = theme.primaryColor
                         )
                     }
@@ -247,7 +247,7 @@ fun LiveTranslateScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Çevrimdışı dil paketi indiriliyor...",
+                                text = "Downloading offline language pack...",
                                 color = TextSecondary,
                                 fontSize = 13.sp
                             )
@@ -312,8 +312,8 @@ fun LiveTranslateScreen(
                     onReplay = { session.replaySpeech(item) },
                     onCopy = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Çeviri", item.translatedText))
-                        Toast.makeText(context, "Çeviri kopyalandı", Toast.LENGTH_SHORT).show()
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Translation", item.translatedText))
+                        Toast.makeText(context, "Translation copied", Toast.LENGTH_SHORT).show()
                     },
                     onDelete = { session.deleteTranscript(item.id) }
                 )
@@ -327,7 +327,7 @@ fun LiveTranslateScreen(
         val currentSelected = if (isSource) uiState.sourceLang else uiState.targetLang
 
         LanguagePickerDialog(
-            title = if (isSource) "Konuşulan Dil (Girdi)" else "Çevrilecek Hedef Dil",
+            title = if (isSource) "Spoken Language (Input)" else "Translate Into",
             currentSelected = currentSelected,
             theme = theme,
             onDismiss = { showLanguagePickerFor = null },
@@ -448,7 +448,7 @@ private fun LanguageSelectionCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Girdi Dili",
+                    text = "Input Language",
                     color = TextTertiary,
                     fontSize = 11.sp
                 )
@@ -465,7 +465,7 @@ private fun LanguageSelectionCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SwapHoriz,
-                    contentDescription = "Dilleri Değiştir",
+                    contentDescription = "Swap Languages",
                     tint = theme.primaryColor
                 )
             }
@@ -491,7 +491,7 @@ private fun LanguageSelectionCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Hedef Dil",
+                    text = "Target Language",
                     color = TextTertiary,
                     fontSize = 11.sp
                 )
@@ -520,7 +520,7 @@ private fun QuickControlsRow(
             onClick = onToggleMic,
             label = {
                 Text(
-                    text = if (micSource == MicSource.HEADSET_MIC) "Kulaklık Mikrofonu" else "Telefon Mikrofonu",
+                    text = if (micSource == MicSource.HEADSET_MIC) "Headset Microphone" else "Phone Microphone",
                     fontSize = 11.sp
                 )
             },
@@ -551,9 +551,9 @@ private fun QuickControlsRow(
             label = {
                 Text(
                     text = when (ttsRoute) {
-                        com.aegissoft.qcybutmod.core.audio.VoiceSettings.ROUTE_PHONE -> "Telefonda Oku"
-                        com.aegissoft.qcybutmod.core.audio.VoiceSettings.ROUTE_OFF -> "Ses Kapalı"
-                        else -> "Kulaklığa Oku"
+                        com.aegissoft.qcybutmod.core.audio.VoiceSettings.ROUTE_PHONE -> "Read on Phone"
+                        com.aegissoft.qcybutmod.core.audio.VoiceSettings.ROUTE_OFF -> "Sound Off"
+                        else -> "Read in Earbuds"
                     },
                     fontSize = 11.sp
                 )
@@ -611,7 +611,7 @@ private fun EmptyTranscriptPlaceholder(theme: AppThemeColor, isListening: Boolea
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = if (isListening) "Dinleniyor..." else "Konuşmayı Başlatın",
+                text = if (isListening) "Listening..." else "Start Talking",
                 color = TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -620,7 +620,7 @@ private fun EmptyTranscriptPlaceholder(theme: AppThemeColor, isListening: Boolea
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Aşağıdaki mikrofona dokunarak konuşmaya başlayın. Söylenenler anlık olarak çevrilir ve kulaklığınıza sesli aktarılır.",
+                text = "Tap the microphone below and start talking. Speech is translated live and read aloud in your earbuds.",
                 color = TextSecondary,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
@@ -667,7 +667,7 @@ private fun TranscriptBubbleCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (item.isFromHeadsetMic) "Kulaklık Mikrofonu" else "Telefon Mikrofonu",
+                        text = if (item.isFromHeadsetMic) "Headset Microphone" else "Phone Microphone",
                         color = TextTertiary,
                         fontSize = 11.sp
                     )
@@ -729,7 +729,7 @@ private fun TranscriptBubbleCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.VolumeUp,
-                                contentDescription = "Seslendir",
+                                contentDescription = "Read Aloud",
                                 tint = theme.primaryColor,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -741,7 +741,7 @@ private fun TranscriptBubbleCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = "Kopyala",
+                                contentDescription = "Copy",
                                 tint = TextTertiary,
                                 modifier = Modifier.size(15.dp)
                             )
@@ -753,7 +753,7 @@ private fun TranscriptBubbleCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Mesajı Sil",
+                                contentDescription = "Delete Message",
                                 tint = DangerRed,
                                 modifier = Modifier.size(15.dp)
                             )
@@ -857,7 +857,7 @@ private fun TranslateBottomBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Metin Yaz",
+                    contentDescription = "Type Text",
                     tint = TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -887,7 +887,7 @@ private fun TranslateBottomBar(
                 ) {
                     Icon(
                         imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                        contentDescription = if (isListening) "Durdur" else "Dinle",
+                        contentDescription = if (isListening) "Stop" else "Listen",
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -903,7 +903,7 @@ private fun TranslateBottomBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Temizle",
+                    contentDescription = "Clear",
                     tint = TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -966,7 +966,7 @@ private fun LanguagePickerDialog(
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Kapat",
+                            contentDescription = "Close",
                             tint = TextSecondary
                         )
                     }
@@ -978,7 +978,7 @@ private fun LanguagePickerDialog(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Dil ara...", color = TextTertiary, fontSize = 13.sp) },
+                    placeholder = { Text("Search languages...", color = TextTertiary, fontSize = 13.sp) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -990,7 +990,7 @@ private fun LanguagePickerDialog(
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Sil", tint = TextSecondary)
+                                Icon(Icons.Rounded.Clear, contentDescription = "Delete", tint = TextSecondary)
                             }
                         }
                     },
@@ -1011,7 +1011,7 @@ private fun LanguagePickerDialog(
 
                 // Favorites Row
                 Text(
-                    text = "Sık Kullanılanlar",
+                    text = "Favourites",
                     color = TextTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
@@ -1147,7 +1147,7 @@ private fun EngineSettingsDialog(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = "Çeviri Motoru & Ayarlar",
+                    text = "Translation Engine & Settings",
                     color = TextPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -1237,7 +1237,7 @@ private fun EngineSettingsDialog(
                     OutlinedTextField(
                         value = keyInput,
                         onValueChange = { keyInput = it },
-                        label = { Text("Gemini API Anahtarı", fontSize = 12.sp) },
+                        label = { Text("Gemini API Key", fontSize = 12.sp) },
                         placeholder = { Text("AIzaSy...", color = TextTertiary, fontSize = 12.sp) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -1254,27 +1254,27 @@ private fun EngineSettingsDialog(
                 // --- Gorunum: transcript order & facing rotation (persists immediately) ---
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Görünüm",
+                    text = "Appearance",
                     color = TextPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Metin sırası", color = TextSecondary, fontSize = 11.sp)
+                Text(text = "Text order", color = TextSecondary, fontSize = 11.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     LayoutChoiceChip(
-                        label = "Kaynak Üstte",
+                        label = "Original on Top",
                         selected = transcriptOrder == VoiceSettings.ORDER_SOURCE_FIRST,
                         theme = theme,
                         modifier = Modifier.weight(1f),
                         onClick = { onTranscriptOrder(VoiceSettings.ORDER_SOURCE_FIRST) }
                     )
                     LayoutChoiceChip(
-                        label = "Çeviri Üstte",
+                        label = "Translation on Top",
                         selected = transcriptOrder == VoiceSettings.ORDER_TARGET_FIRST,
                         theme = theme,
                         modifier = Modifier.weight(1f),
@@ -1282,7 +1282,7 @@ private fun EngineSettingsDialog(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(text = "Yön (karşı taraf için)", color = TextSecondary, fontSize = 11.sp)
+                Text(text = "Direction (for the other person)", color = TextSecondary, fontSize = 11.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1296,7 +1296,7 @@ private fun EngineSettingsDialog(
                         onClick = { onTranscriptRotate(false) }
                     )
                     LayoutChoiceChip(
-                        label = "Ters (karşı taraf)",
+                        label = "Flipped (other person)",
                         selected = transcriptRotate,
                         theme = theme,
                         modifier = Modifier.weight(1f),
@@ -1311,14 +1311,14 @@ private fun EngineSettingsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("İptal", color = TextSecondary)
+                        Text("Cancel", color = TextSecondary)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { onSave(selectedEngine, keyInput) },
                         colors = ButtonDefaults.buttonColors(containerColor = theme.primaryColor)
                     ) {
-                        Text("Kaydet", color = Color.White)
+                        Text("Save", color = Color.White)
                     }
                 }
             }
@@ -1347,7 +1347,7 @@ private fun ManualTextInputDialog(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = "Metin Çevir & Seslendir",
+                    text = "Translate Text & Read Aloud",
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -1357,7 +1357,7 @@ private fun ManualTextInputDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = onTextChange,
-                    placeholder = { Text("Çevrilecek cümleyi buraya yazın...", color = TextTertiary, fontSize = 13.sp) },
+                    placeholder = { Text("Type the sentence to translate...", color = TextTertiary, fontSize = 13.sp) },
                     maxLines = 4,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = theme.primaryColor,
@@ -1376,7 +1376,7 @@ private fun ManualTextInputDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("İptal", color = TextSecondary)
+                        Text("Cancel", color = TextSecondary)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -1386,7 +1386,7 @@ private fun ManualTextInputDialog(
                     ) {
                         Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Çevir & Oku", color = Color.White)
+                        Text("Translate & Read", color = Color.White)
                     }
                 }
             }
@@ -1426,7 +1426,7 @@ private fun TranslateHistorySheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Çeviri Geçmişi",
+                    text = "Translation History",
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -1434,7 +1434,7 @@ private fun TranslateHistorySheet(
                 IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Kapat",
+                        contentDescription = "Close",
                         tint = TextSecondary
                     )
                 }
@@ -1446,7 +1446,7 @@ private fun TranslateHistorySheet(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Geçmişte ara...", color = TextTertiary, fontSize = 13.sp) },
+                placeholder = { Text("Search history...", color = TextTertiary, fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Search,
@@ -1458,7 +1458,7 @@ private fun TranslateHistorySheet(
                 trailingIcon = {
                     if (query.isNotBlank()) {
                         IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Rounded.Clear, contentDescription = "Aramayı Temizle", tint = TextSecondary)
+                            Icon(Icons.Rounded.Clear, contentDescription = "Clear Search", tint = TextSecondary)
                         }
                     }
                 },
@@ -1486,7 +1486,7 @@ private fun TranslateHistorySheet(
                 if (entries.isEmpty()) {
                     item {
                         Text(
-                            text = if (query.isBlank()) "Henüz kayıtlı çeviri yok" else "Sonuç bulunamadı",
+                            text = if (query.isBlank()) "No saved translations yet" else "No results found",
                             color = TextTertiary,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(vertical = 8.dp)
@@ -1531,7 +1531,7 @@ private fun HistorySessionCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "${dateFormat.format(Date(journalSession.startedAt))} · ${items.size} kayıt",
+                    text = "${dateFormat.format(Date(journalSession.startedAt))} · ${items.size} entries",
                     color = TextTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
@@ -1542,7 +1542,7 @@ private fun HistorySessionCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Oturumu Sil",
+                        contentDescription = "Delete Session",
                         tint = DangerRed,
                         modifier = Modifier.size(15.dp)
                     )
@@ -1587,7 +1587,7 @@ private fun HistorySessionCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.VolumeUp,
-                            contentDescription = "Seslendir",
+                            contentDescription = "Read Aloud",
                             tint = theme.primaryColor,
                             modifier = Modifier.size(16.dp)
                         )

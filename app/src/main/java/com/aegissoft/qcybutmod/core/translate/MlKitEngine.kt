@@ -19,7 +19,7 @@ class MlKitEngine : TranslationEngine {
         private const val TAG = "MlKitEngine"
     }
 
-    override val engineName: String = "Google ML Kit (Cihaz İçi / Çevrimdışı)"
+    override val engineName: String = "Google ML Kit (On-device / Offline)"
     override val isOffline: Boolean = true
 
     private val modelManager = RemoteModelManager.getInstance()
@@ -54,7 +54,7 @@ class MlKitEngine : TranslationEngine {
             PrepareState.Ready
         } catch (e: Exception) {
             Log.e(TAG, "Failed to prepare ML Kit models", e)
-            PrepareState.Error(e.localizedMessage ?: "Model hazırlama hatası")
+            PrepareState.Error(e.localizedMessage ?: "Model preparation error")
         }
     }
 
@@ -80,10 +80,10 @@ class MlKitEngine : TranslationEngine {
         if (translator == null) {
             val prep = prepare(sourceLang, targetLang)
             if (prep is PrepareState.Error) {
-                throw IllegalStateException("Model hazır değil: ${prep.message}")
+                throw IllegalStateException("Model not ready: ${prep.message}")
             }
             translator = translatorCache[key]
-                ?: throw IllegalStateException("Translator başlatılamadı")
+                ?: throw IllegalStateException("Translator could not start")
         }
 
         return try {

@@ -31,7 +31,7 @@ class AegisVoiceAssistant private constructor(private val context: Context) : Te
 
     private var tts: TextToSpeech? = null
     private var isReady = false
-    private var trSelectedVoice: android.speech.tts.Voice? = null
+    private var enSelectedVoice: android.speech.tts.Voice? = null
     private var phoneRouteUtteranceId: String? = null
     private var voiceInventoryLogged = false
 
@@ -69,15 +69,15 @@ class AegisVoiceAssistant private constructor(private val context: Context) : Te
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val trLocale = Locale("tr", "TR")
-            val langResult = tts?.setLanguage(trLocale)
+            val enLocale = Locale.US
+            val langResult = tts?.setLanguage(enLocale)
             if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                Log.w(TAG, "Turkish language not supported or missing data, falling back to default locale")
+                Log.w(TAG, "English language not supported or missing data, falling back to default locale")
                 tts?.setLanguage(Locale.getDefault())
             } else {
-                // Pick the best available Turkish voice (highest quality = natural Google voices);
-                // speakTranslation re-applies it for tr targets since setting language resets voice.
-                selectTurkishVoice()
+                // Pick the best available English voice (highest quality = natural Google voices);
+                // speakTranslation re-applies it for en targets since setting language resets voice.
+                selectEnglishVoice()
             }
             applySpeechSettings()
             tts?.setAudioAttributes(speechAudioAttributes)
@@ -116,50 +116,50 @@ class AegisVoiceAssistant private constructor(private val context: Context) : Te
         val rate = VoiceSettings.getTtsRate(context)
         tts?.setSpeechRate(rate)
         val gender = VoiceSettings.getVoiceGender(context)
-        val hasFemale = hasFemaleTurkishVoice()
+        val hasFemale = hasFemaleEnglishVoice()
         tts?.setPitch(VoiceGenderResolver.pitchFor(gender, hasFemale))
         if (gender == "female" && !hasFemale) {
-            AegisLogger.i(TAG, "female_missing_fallback: kadın sesi yok — perde 1.35 simülasyon uygulanıyor")
+            AegisLogger.i(TAG, "female_missing_fallback: no female voice, simulating with pitch 1.35")
         }
         // Cinsiyet değişince ses restart beklemeden yeniden hedeflenir (idempotent)
-        selectTurkishVoice()
+        selectEnglishVoice()
     }
 
     /** Türkçe ses seçimi: onInit ve cinsiyet değişiminde aynı yerden çalışır, tekrar çağırmak güvenli. */
-    private fun selectTurkishVoice() {
+    private fun selectEnglishVoice() {
         try {
-            val trVoices = tts?.voices?.filter { it.locale.language == "tr" } ?: emptyList()
+            val enVoices = tts?.voices?.filter { it.locale.language == "en" } ?: emptyList()
             if (!voiceInventoryLogged) {
                 voiceInventoryLogged = true
                 AegisLogger.i(
                     TAG,
-                    "Turkish voice inventory (${trVoices.size}): " +
-                        trVoices.joinToString { "${it.name} quality=${it.quality}" }
+                    "English voice inventory (${enVoices.size}): " +
+                        enVoices.joinToString { "${it.name} quality=${it.quality}" }
                 )
             }
             val gender = VoiceSettings.getVoiceGender(context)
             val pickedName = VoiceGenderResolver.pickVoiceName(
-                trVoices.map { VoiceInfo(it.name, it.quality) },
+                enVoices.map { VoiceInfo(it.name, it.quality) },
                 gender
             )
             // null (empty/no match) keeps the legacy max-quality fallback
-            val best = trVoices.firstOrNull { it.name == pickedName }
-                ?: trVoices.maxByOrNull { it.quality }
+            val best = enVoices.firstOrNull { it.name == pickedName }
+                ?: enVoices.maxByOrNull { it.quality }
             if (best != null) {
                 tts?.voice = best
-                trSelectedVoice = best
-                AegisLogger.i(TAG, "Turkish voice selected: ${best.name} quality=${best.quality} network=${best.isNetworkConnectionRequired}")
+                enSelectedVoice = best
+                AegisLogger.i(TAG, "English voice selected: ${best.name} quality=${best.quality} network=${best.isNetworkConnectionRequired}")
             } else {
-                AegisLogger.i(TAG, "No explicit Turkish voice exposed by engine, keeping language default")
+                AegisLogger.i(TAG, "No explicit English voice exposed by engine, keeping language default")
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Turkish voice selection failed", e)
+            Log.w(TAG, "English voice selection failed", e)
         }
     }
 
-    fun hasFemaleTurkishVoice(): Boolean {
-        val trVoices = tts?.voices?.filter { it.locale.language == "tr" } ?: emptyList()
-        return VoiceGenderResolver.hasFemaleCandidate(trVoices.map { VoiceInfo(it.name, it.quality) })
+    fun hasFemaleEnglishVoice(): Boolean {
+        val enVoices = tts?.voices?.filter { it.locale.language == "en" } ?: emptyList()
+        return VoiceGenderResolver.hasFemaleCandidate(enVoices.map { VoiceInfo(it.name, it.quality) })
     }
 
     private fun requestFocus() {
@@ -258,7 +258,7 @@ class AegisVoiceAssistant private constructor(private val context: Context) : Te
         }
     }
 
-    fun testSpeech(text: String = "aegis sesli asistan hazır") {
+    fun testSpeech(text: String = "aegis voice assistant ready") {
         if (!isReady || tts == null) return
         try {
             applySpeechSettings()
@@ -292,11 +292,11 @@ class AegisVoiceAssistant private constructor(private val context: Context) : Te
             val avail = tts?.isLanguageAvailable(targetLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED
             if (avail >= TextToSpeech.LANG_AVAILABLE) {
                 tts?.language = targetLocale
-                if (targetLocale.language == "tr" && trSelectedVoice != null) {
-                    tts?.voice = trSelectedVoice // setting language resets voice to default
+                if (targetLocale.language == "en" && enSelectedVoice != null) {
+                    tts?.voice = enSelectedVoice // setting language resets voice to default
                 }
             } else {
-                tts?.language = Locale("tr", "TR")
+                tts?.language = Locale.US
             }
 
             requestFocus()

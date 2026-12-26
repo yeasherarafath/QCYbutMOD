@@ -140,15 +140,15 @@ fun DeviceSelectionSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Kulaklık ve Cihazlar",
+                            text = "Headset and Devices",
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
                         val reachableCount = displayDevices.count { it.isReachable || isDeviceConnected(it) }
                         Text(
-                            text = if (isScanning) "Çevredeki açık kulaklıklar taranıyor..."
-                            else "${displayDevices.size} kayıtlı aygıt • $reachableCount aktif/erişilebilir",
+                            text = if (isScanning) "Scanning for nearby headsets..."
+                            else "${displayDevices.size} saved • $reachableCount active/reachable",
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -164,7 +164,7 @@ fun DeviceSelectionSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Kapat",
+                        contentDescription = "Close",
                         tint = TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -197,14 +197,14 @@ fun DeviceSelectionSheet(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = if (isScanning) "QCY Kulaklıkları Taranıyor..." else "Kayıtlı QCY Kulaklık Bulunamadı",
+                            text = if (isScanning) "Scanning for QCY Headsets..." else "No Saved QCY Headset Found",
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Kulaklığınızın kutusunu açın veya telefonunuzun Bluetooth ayarlarından eşleyin.",
+                            text = "Open the charging case, or pair the headset in your phone's Bluetooth settings.",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -294,14 +294,14 @@ fun DeviceSelectionSheet(
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         val statusText = when {
-                                            isConnected -> "Bağlı • Aktif Kontrol"
-                                            isThisDeviceConnecting -> "Erişim kontrol ediliyor & bağlanıyor..."
+                                            isConnected -> "Connected • Active Control"
+                                            isThisDeviceConnecting -> "Checking and connecting..."
                                             isOnline -> {
                                                 val rssiPart = if (dev.rssi in -99..-15) " • ${dev.rssi} dBm" else ""
-                                                "Açık • Bağlanabilir$rssiPart"
+                                                "On • Available$rssiPart"
                                             }
-                                            dev.isBonded -> "Kayıtlı • Kutu Kapalı / Menzil Dışı"
-                                            else -> "Bulundu"
+                                            dev.isBonded -> "Saved • Case Closed / Out of Range"
+                                            else -> "Found"
                                         }
                                         Text(
                                             text = statusText,
@@ -329,7 +329,7 @@ fun DeviceSelectionSheet(
                                                         color = theme.primary.copy(alpha = 0.15f)
                                                     ) {
                                                         Text(
-                                                            text = "L: %${dev.battery.leftLevel}",
+                                                            text = "L: ${dev.battery.leftLevel}%",
                                                             color = theme.primary,
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
@@ -343,7 +343,7 @@ fun DeviceSelectionSheet(
                                                         color = theme.primary.copy(alpha = 0.15f)
                                                     ) {
                                                         Text(
-                                                            text = "R: %${dev.battery.rightLevel}",
+                                                            text = "R: ${dev.battery.rightLevel}%",
                                                             color = theme.primary,
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
@@ -357,7 +357,7 @@ fun DeviceSelectionSheet(
                                                         color = DarkSurface
                                                     ) {
                                                         Text(
-                                                            text = "Kutu: %${dev.battery.caseLevel}",
+                                                            text = "Case: ${dev.battery.caseLevel}%",
                                                             color = TextSecondary,
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.SemiBold,
@@ -394,7 +394,7 @@ fun DeviceSelectionSheet(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Bağlı",
+                                                text = "Connected",
                                                 color = theme.primary,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
@@ -418,7 +418,7 @@ fun DeviceSelectionSheet(
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
-                                                    text = "Bağlanıyor...",
+                                                    text = "Connecting...",
                                                     color = theme.primary,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold
@@ -437,7 +437,7 @@ fun DeviceSelectionSheet(
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                         ) {
                                             Text(
-                                                text = "Bağlan",
+                                                text = "Connect",
                                                 color = OledBlack,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold
@@ -455,7 +455,7 @@ fun DeviceSelectionSheet(
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
                                             Text(
-                                                text = "Kapalı / Ara",
+                                                text = "Off / Search",
                                                 color = TextTertiary,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Medium
@@ -496,7 +496,7 @@ fun DeviceSelectionSheet(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (isScanning) "Taramayı Durdur" else "Yeni Cihazları Tara",
+                    text = if (isScanning) "Stop Scanning" else "Scan for New Devices",
                     color = if (isScanning) theme.primary else OledBlack,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp

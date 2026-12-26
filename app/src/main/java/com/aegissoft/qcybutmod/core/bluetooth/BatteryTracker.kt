@@ -25,6 +25,7 @@ class BatteryTracker {
 
     private var caseLevel: Int = -1
     private var isCaseCharging: Boolean = false
+    private var gattReportsCase: Boolean = false
 
     private var systemLevel: Int = -1
 
@@ -100,6 +101,7 @@ class BatteryTracker {
             else -> caseLevel
         }
         isCaseCharging = caseChg
+        gattReportsCase = caseVal in 1..101
 
         AegisLogger.i(TAG, "GATT Authoritative Battery: L=${leftLevel}% R=${rightLevel}% Case=${caseLevel}% (sys=${systemLevel}%)")
         return currentBattery
@@ -114,8 +116,8 @@ class BatteryTracker {
         val now = System.currentTimeMillis()
         if ((now - lastGattTimestamp) < GATT_FRESHNESS_WINDOW_MS && (leftLevel != -1 || rightLevel != -1)) {
             // Active GATT connection owns L/R; but GATT reports case=0x00 (lid closed/absent)
-            // almost always — let the beacon fill in a case level GATT never provided.
-            if (caseLevel == -1 && beacon.caseLevel in 1..101) {
+            // almost always — let the beacon own the case level unless GATT is reporting it.
+            if (!gattReportsCase && beacon.caseLevel in 1..101) {
                 caseLevel = minOf(beacon.caseLevel, 100)
                 isCaseCharging = beacon.isCaseCharging
                 AegisLogger.d(TAG, "Beacon case-level merged under fresh GATT state: Case=$caseLevel%")
@@ -159,6 +161,7 @@ class BatteryTracker {
         isRightCharging = false
         caseLevel = -1
         isCaseCharging = false
+        gattReportsCase = false
         systemLevel = -1
         lastGattTimestamp = 0L
         AegisLogger.d(TAG, "BatteryTracker reset to disconnected state")

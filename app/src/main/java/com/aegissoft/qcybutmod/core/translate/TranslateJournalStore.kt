@@ -80,7 +80,7 @@ class TranslateJournalStore(private val dir: File) {
         return try {
             gson.fromJson<List<JournalSession>>(file.readText(), listType) ?: emptyList()
         } catch (e: Exception) {
-            Log.e(TAG, "Journal dosyası okunamadı, yok sayılıyor", e)
+            Log.e(TAG, "Journal file could not be read, ignoring", e)
             emptyList()
         }
     }
@@ -93,7 +93,7 @@ class TranslateJournalStore(private val dir: File) {
             dir.mkdirs()
             file.writeText(gson.toJson(sessions, listType))
         } catch (e: Exception) {
-            Log.e(TAG, "Journal dosyasına yazılamadı", e)
+            Log.e(TAG, "Could not write to journal file", e)
         }
     }
 }

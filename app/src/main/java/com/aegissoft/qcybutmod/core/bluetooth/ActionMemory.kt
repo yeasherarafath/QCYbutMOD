@@ -62,7 +62,7 @@ class ActionMemory(private val context: Context) {
     fun record(feature: String, targetDevice: String, success: Boolean, detail: String = "") {
         val snapshot = ActionSnapshot(
             feature = feature,
-            targetDevice = targetDevice.ifBlank { "QCY kulaklık" },
+            targetDevice = targetDevice.ifBlank { "QCY headset" },
             attemptedAt = System.currentTimeMillis(),
             success = success,
             detail = detail

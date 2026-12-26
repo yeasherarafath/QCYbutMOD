@@ -70,7 +70,7 @@ object PanelRepository {
     fun ensureCached(vendorId: Int, modelId: Int, fw: String, onDone: (Status) -> Unit) {
         val dir = baseDir
         if (dir == null) {
-            finish(Status.Error("Depolama hazır değil"), onDone)
+            finish(Status.Error("Storage isn't ready"), onDone)
             return
         }
         val file = File(File(dir, "panels"), panelFileName(vendorId, fw))
@@ -97,7 +97,7 @@ object PanelRepository {
                 }
             }
         } catch (e: Exception) {
-            finish(Status.Error(e.message ?: "Ağ hatası"), onDone)
+            finish(Status.Error(e.message ?: "Network error"), onDone)
         }
     }
 

@@ -157,6 +157,15 @@ class BatteryTrackerTest {
     }
 
     @Test
+    fun testNewerBeaconUpdatesCaseWhileGattReportsNone() {
+        tracker.onGattRaw(byteArrayOf(0x23, 0x45, 0x00))
+        tracker.onBeacon(QcyBatteryInfo(caseLevel = 80))
+        val batt = tracker.onBeacon(QcyBatteryInfo(caseLevel = 60))
+        assertEquals(60, batt.caseLevel)
+        assertEquals(35, batt.leftLevel)
+    }
+
+    @Test
     fun testCaseSurvives1ByteGattPayload() {
         tracker.onGattRaw(byteArrayOf(0x23, 0x45, 0x64)) // case = 100%
         tracker.onGattRaw(byteArrayOf(0x80.toByte()))     // 1-byte frame: case hakkında bilgi taşımaz

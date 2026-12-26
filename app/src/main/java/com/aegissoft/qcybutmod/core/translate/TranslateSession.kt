@@ -25,8 +25,8 @@ data class TranscriptItem(
 )
 
 enum class EngineType(val title: String, val subtitle: String) {
-    OFFLINE_MLKIT("ML Kit (Cihaz İçi)", "İnternet gerektirmez, tamamen çevrimdışı ve gizlilik odaklı"),
-    GEMINI_CLOUD("Gemini AI (Bulut)", "Yüksek doğruluklu LLM çevirisi, internet ve API anahtarı gerektirir")
+    OFFLINE_MLKIT("ML Kit (On-device)", "Text is translated on your phone; internet is only needed to download languages"),
+    GEMINI_CLOUD("Gemini AI (Cloud)", "Higher-accuracy LLM translation; needs internet and an API key")
 }
 
 data class TranslateUiState(
@@ -277,7 +277,7 @@ class TranslateSession(private val context: Context) {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Translation processing failed", e)
-                _uiState.update { it.copy(errorMessage = "Çeviri hatası: ${e.message}") }
+                _uiState.update { it.copy(errorMessage = "Translation error: ${e.message}") }
             }
         }
     }

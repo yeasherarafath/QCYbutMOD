@@ -70,12 +70,12 @@ class NoiseMonitor {
                 .setBufferSizeInBytes(maxOf(minBuf, CHUNK_SAMPLES * 2))
                 .build()
         } catch (t: Throwable) {
-            AegisLogger.w(TAG, "AudioRecord oluşturulamadı (izin/mikrofon yok), start no-op", t)
+            AegisLogger.w(TAG, "AudioRecord could not be created (no permission/microphone), start no-op", t)
             return
         }
 
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            AegisLogger.w(TAG, "AudioRecord başlatılamadı (izin/mikrofon yok), start no-op")
+            AegisLogger.w(TAG, "AudioRecord could not be initialized (no permission/microphone), start no-op")
             try {
                 rec.release()
             } catch (_: Throwable) {
@@ -86,7 +86,7 @@ class NoiseMonitor {
         try {
             rec.startRecording()
         } catch (t: Throwable) {
-            AegisLogger.w(TAG, "startRecording başarısız (izin/mikrofon yok), start no-op", t)
+            AegisLogger.w(TAG, "startRecording failed (no permission/microphone), start no-op", t)
             try {
                 rec.release()
             } catch (_: Throwable) {
@@ -104,7 +104,7 @@ class NoiseMonitor {
                 while (isActive) {
                     val read = rec.read(buffer, 0, buffer.size)
                     if (read <= 0) {
-                        if (isActive) AegisLogger.w(TAG, "AudioRecord.read hata kodu: $read")
+                        if (isActive) AegisLogger.w(TAG, "AudioRecord.read error code: $read")
                         break
                     }
                     var sumSq = 0.0

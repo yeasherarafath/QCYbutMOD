@@ -38,6 +38,8 @@ import com.aegissoft.qcybutmod.core.bluetooth.BleConnectionManager
 import com.aegissoft.qcybutmod.core.models.AncMode
 import com.aegissoft.qcybutmod.core.models.AncSubScene
 import com.aegissoft.qcybutmod.core.models.ProductDatabase
+import com.aegissoft.qcybutmod.core.models.caseText
+import com.aegissoft.qcybutmod.core.models.displayCaseLevel
 import com.aegissoft.qcybutmod.ui.components.AegisCard
 import com.aegissoft.qcybutmod.ui.components.BatteryRing
 import com.aegissoft.qcybutmod.ui.components.DeviceSelectionSheet
@@ -112,7 +114,7 @@ fun HomeScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Headphones,
-                            contentDescription = "Cihazlar",
+                            contentDescription = "Devices",
                             tint = if (state.isConnected) theme.primary else TextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -141,7 +143,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Ayarlar",
+                        contentDescription = "Settings",
                         tint = TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -199,7 +201,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Orijinal QCY Uygulaması Algılandı",
+                                        text = "Original QCY App Detected",
                                         color = WarningAmber,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
@@ -211,7 +213,7 @@ fun HomeScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Kapat",
+                                        contentDescription = "Close",
                                         tint = TextTertiary,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -219,7 +221,7 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "QCYbutMOD doğrudan BLE GATT üzerinden çalıştığı için orijinal uygulamayı kaldırmanıza gerek yoktur. Çakışmayı önlemek için yalnızca arka planda kapalı tutmanız yeterlidir.",
+                                text = "You don't need to uninstall the original app. To avoid conflicts, just keep it closed in the background while you use QCYbutMOD.",
                                 color = TextSecondary,
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp
@@ -251,9 +253,9 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             val subStatus = when {
-                                state.isConnected -> "Bağlı • BLE GATT + A2DP Aktif"
-                                state.isConnecting -> "Kulaklığa bağlanılıyor..."
-                                else -> "Bağlı Değil • L: -- | R: -- | Kutu: --"
+                                state.isConnected -> "Connected • BLE GATT + A2DP Active"
+                                state.isConnecting -> "Connecting to headset..."
+                                else -> "Not Connected • L: -- | R: -- | Case: ${state.caseText(System.currentTimeMillis())}"
                             }
                             Text(
                                 text = subStatus,
@@ -274,12 +276,14 @@ fun HomeScreen(
                                         isRefreshing = true
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         bleManager.queryStateAndBattery()
+                                        // Some firmware reports the case only in its BLE advertisement.
+                                        if (state.battery.caseLevel < 0) bleManager.startScanning()
                                     },
                                     modifier = Modifier.size(32.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = "Yenile",
+                                        contentDescription = "Refresh",
                                         tint = theme.primary,
                                         modifier = Modifier
                                             .size(18.dp)
@@ -318,7 +322,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = if (state.isConnected) "Bağlı" else if (state.isConnecting) "Bağlanıyor" else "Bağlı Değil",
+                                        text = if (state.isConnected) "Connected" else if (state.isConnecting) "Connecting" else "Not Connected",
                                         color = if (state.isConnected) theme.primary else TextSecondary,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -337,20 +341,21 @@ fun HomeScreen(
                     // Strictly show -1 (--) when disconnected so stale battery never remains on screen
                     val dispLeft = if (state.isConnected) state.battery.leftLevel else -1
                     val dispRight = if (state.isConnected) state.battery.rightLevel else -1
-                    val dispCase = if (state.isConnected) state.battery.caseLevel else -1
+                    val dispCase = state.displayCaseLevel
+                    val staleCase = state.lastCase?.takeIf { it.isStale(System.currentTimeMillis()) }
                     val dispLeftChg = state.isConnected && state.battery.isLeftCharging
                     val dispRightChg = state.isConnected && state.battery.isRightCharging
-                    val dispCaseChg = state.isConnected && state.battery.isCaseCharging
+                    val dispCaseChg = state.isConnected && state.battery.isCaseCharging && staleCase == null
 
                     fun announceBattery() {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (!state.isConnected) {
                             com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(context)
-                                .speak("Kulaklık şu anda bağlı değil")
+                                .speak("The headset isn't connected right now")
                             return
                         }
                         com.aegissoft.qcybutmod.core.audio.AegisVoiceAssistant.getInstance(context)
-                            .announceBatteryStatus(dispLeft, dispRight, dispCase)
+                            .announceBatteryStatus(dispLeft, dispRight, state.battery.caseLevel)
                     }
 
                     Box(
@@ -368,7 +373,7 @@ fun HomeScreen(
                                 BatteryRing(
                                     level = headLevel,
                                     isCharging = dispLeftChg || dispRightChg,
-                                    label = "Kulaklık Bataryası",
+                                    label = "Headset Battery",
                                     size = 84.dp,
                                     strokeWidth = 7.dp
                                 )
@@ -385,23 +390,30 @@ fun HomeScreen(
                                     BatteryRing(
                                         level = dispLeft,
                                         isCharging = dispLeftChg,
-                                        label = "Sol Kulaklık"
+                                        label = "Left Earbud"
                                     )
                                     BatteryRing(
                                         level = dispRight,
                                         isCharging = dispRightChg,
-                                        label = "Sağ Kulaklık"
+                                        label = "Right Earbud"
                                     )
                                     BatteryRing(
                                         level = dispCase,
                                         isCharging = dispCaseChg,
-                                        label = "Şarj Kutusu"
+                                        label = "Charging Case"
                                     )
                                 }
-                                if (state.isConnected && dispCase < 0) {
+                                val caseHint = when {
+                                    dispCase >= 0 && staleCase != null ->
+                                        "Case: last read ${staleCase.timeText(System.currentTimeMillis())}"
+                                    state.isConnected && dispCase < 0 ->
+                                        "Your earbuds aren't reporting the case level • Some models never do"
+                                    else -> null
+                                }
+                                if (caseHint != null) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Kutu şarjı en az bir kulaklık kutudayken okunur • Sesli bildirim için halkalara dokunun",
+                                        text = caseHint,
                                         color = TextTertiary,
                                         fontSize = 10.sp
                                     )
@@ -413,7 +425,7 @@ fun HomeScreen(
                     lastAction?.let { la ->
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Son işlem: ${la.feature} • " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(la.attemptedAt)),
+                            text = "Last action: ${la.feature} • " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(la.attemptedAt)),
                             color = TextTertiary,
                             fontSize = 10.sp,
                             maxLines = 1,
@@ -425,7 +437,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(14.dp))
                         state.lastAutoConnectResult?.takeIf { it.isNotBlank() }?.let { result ->
                             Text(
-                                text = "Otomatik bağlantı: $result",
+                                text = "Auto-connect: $result",
                                 color = TextTertiary,
                                 fontSize = 10.sp,
                                 maxLines = 1,
@@ -454,7 +466,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Hızlı Bağlan",
+                                    text = "Quick Connect",
                                     color = OledBlack,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
@@ -478,7 +490,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Cihaz Seç",
+                                    text = "Choose Device",
                                     color = theme.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
@@ -496,7 +508,7 @@ fun HomeScreen(
 
                 AegisCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Ortam Gürültü Seviyesi",
+                        text = "Ambient Noise Level",
                         color = TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -504,14 +516,14 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (hasMicPermission) String.format("%.1f dB", noiseDb.toDouble())
-                        else "Mikrofon izni verilmedi",
+                        else "Microphone permission not granted",
                         color = if (hasMicPermission) theme.primary else TextTertiary,
                         fontSize = if (hasMicPermission) 34.sp else 16.sp,
                         fontWeight = FontWeight.Black
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Telefon mikrofonuyla yaklaşık ölçüm",
+                        text = "Approximate, measured with the phone microphone",
                         color = TextTertiary,
                         fontSize = 11.sp
                     )
@@ -552,15 +564,15 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Gürültü Kontrolü",
+                            text = "Noise Control",
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         val activeAncLabel = when (state.ancMode) {
-                            AncMode.OFF -> "Normal Mod"
-                            AncMode.ANC -> if (state.isAiAdaptiveAncOn) "AI Adaptif ANC" else "ANC • ${state.ancSubScene.title}"
-                            AncMode.TRANSPARENCY -> "Şeffaf Mod (${state.transparencyLevel}/6)"
+                            AncMode.OFF -> "Normal Mode"
+                            AncMode.ANC -> if (state.isAiAdaptiveAncOn) "AI Adaptive ANC" else "ANC • ${state.ancSubScene.title}"
+                            AncMode.TRANSPARENCY -> "Transparency (${state.transparencyLevel}/6)"
                         }
                         Text(
                             text = activeAncLabel,
@@ -574,7 +586,7 @@ fun HomeScreen(
 
                     if (!ProductDatabase.getCapabilities(state.vendorId).hasAnc) {
                         Text(
-                            text = "Bu kulaklık modelinde ANC donanımı bulunmuyor — kontroller gizlendi.",
+                            text = "This model has no ANC hardware — controls hidden.",
                             color = TextTertiary,
                             fontSize = 12.sp
                         )
@@ -592,7 +604,7 @@ fun HomeScreen(
                         listOf(
                             AncMode.OFF to "Normal",
                             AncMode.ANC to "ANC",
-                            AncMode.TRANSPARENCY to "Şeffaf"
+                            AncMode.TRANSPARENCY to "Transparency"
                         ).forEach { (mode, label) ->
                             val isSelected = state.ancMode == mode
                             val bgColor by animateColorAsState(
@@ -644,13 +656,13 @@ fun HomeScreen(
                                 // end padding keeps wrapped description clear of the Switch
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
-                                        text = "AI Adaptif Gürültü Engelleme",
+                                        text = "AI Adaptive Noise Cancelling",
                                         color = TextPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "Ortam gürültüsüne göre ANC derinliğini otomatik ayarlar",
+                                        text = "Adjusts ANC strength to the noise around you",
                                         color = TextSecondary,
                                         fontSize = 11.sp
                                     )
@@ -672,7 +684,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "ANC Ortam Modu",
+                                text = "ANC Scene",
                                 color = TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
@@ -714,9 +726,9 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(14.dp))
 
                                 val levelLabel = when (state.ancLevel.coerceIn(1, 3)) {
-                                    1 -> "Düşük (1/3)"
-                                    2 -> "Orta (2/3)"
-                                    else -> "Yüksek (3/3)"
+                                    1 -> "Low (1/3)"
+                                    2 -> "Medium (2/3)"
+                                    else -> "High (3/3)"
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -724,7 +736,7 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Gürültü Engelleme Derinliği",
+                                        text = "Noise Cancelling Strength",
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -769,7 +781,7 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Şeffaf Mod Geçirgenlik Seviyesi",
+                                    text = "Transparency Level",
                                     color = TextSecondary,
                                     fontSize = 12.sp
                                 )
@@ -813,8 +825,8 @@ fun HomeScreen(
                     ) {
                         QuickToggleCard(
                             icon = Icons.Rounded.SportsEsports,
-                            title = "Oyun Modu",
-                            subtitle = if (state.isGameModeOn) "Açık • Düşük Gecikme" else "Kapalı • Standart",
+                            title = "Game Mode",
+                            subtitle = if (state.isGameModeOn) "On • Low Latency" else "Off • Standard",
                             isActive = state.isGameModeOn,
                             themeColor = theme.primary,
                             modifier = Modifier.weight(1f),
@@ -827,12 +839,12 @@ fun HomeScreen(
                         val ldacSupported = ProductDatabase.getCapabilities(state.vendorId).hasLdac
                         QuickToggleCard(
                             icon = Icons.Rounded.HighQuality,
-                            title = "LDAC HD Ses",
-                            subtitle = if (!ldacSupported) "Bu kulaklık modelinde desteklenmiyor"
-                            else if (state.isLdacOn) "Açık • 990 kbps Hi-Res" else "Kapalı • AAC/SBC",
+                            title = "LDAC HD Audio",
+                            subtitle = if (!ldacSupported) "Not supported on this model"
+                            else if (state.isLdacOn) "On • 990 kbps Hi-Res" else "Off • AAC/SBC",
                             isActive = state.isLdacOn && ldacSupported,
                             themeColor = theme.primary,
-                            warning = if (ldacSupported) "Uyarı: Kulaklık kendiliğinden kapanıp açılabilir" else null,
+                            warning = if (ldacSupported) "Warning: The headset may restart by itself" else null,
                             modifier = Modifier.weight(1f),
                             enabled = ldacSupported,
                             onClick = {
@@ -848,11 +860,11 @@ fun HomeScreen(
                     ) {
                         QuickToggleCard(
                             icon = Icons.Rounded.Hearing,
-                            title = "Kulak Algılama",
-                            subtitle = if (state.isInEarDetectionOn) "Açık • Otomatik Durdur" else "Kapalı • Devre Dışı",
+                            title = "In-Ear Detection",
+                            subtitle = if (state.isInEarDetectionOn) "On • Auto Pause" else "Off • Disabled",
                             isActive = state.isInEarDetectionOn,
                             themeColor = theme.primary,
-                            warning = "Uyarı: Kulaklık kendiliğinden kapanıp açılabilir",
+                            warning = "Warning: The headset may restart by itself",
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -862,8 +874,8 @@ fun HomeScreen(
 
                         QuickToggleCard(
                             icon = Icons.Rounded.Bedtime,
-                            title = "Uyku Modu",
-                            subtitle = if (state.isSleepModeOn) "Açık • Dokunmatik Kilitli" else "Kapalı • Sensör Aktif",
+                            title = "Sleep Mode",
+                            subtitle = if (state.isSleepModeOn) "On • Touch Locked" else "Off • Touch Active",
                             isActive = state.isSleepModeOn,
                             themeColor = WarningAmber,
                             modifier = Modifier.weight(1f),
@@ -882,8 +894,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.GraphicEq,
-                        title = "$eqBands-Bant Parametrik Ekolayzer",
-                        subtitle = "Sol/Sağ bağımsız kanal profilleri, biquad eğrileri",
+                        title = "$eqBands-Band Parametric Equalizer",
+                        subtitle = "Separate left/right profiles and EQ curves",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -894,8 +906,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.TouchApp,
-                        title = "Dokunmatik Jest Eşleme",
-                        subtitle = "Tek, çift ve üç dokunma işlevleri",
+                        title = "Touch Gestures",
+                        subtitle = "Single, double and triple tap functions",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -906,8 +918,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.Headphones,
-                        title = "Kulak Uyum & Akustik Testi",
-                        subtitle = "Donanımsal mikrofon akustik sızdırmazlık analizi",
+                        title = "Ear Fit & Acoustic Test",
+                        subtitle = "Checks the ear tip seal using the microphone",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -918,8 +930,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.Radar,
-                        title = "Kulaklıklarımı Bul",
-                        subtitle = "BLE RSSI radar takibi & yüksek sesli bip alarmı",
+                        title = "Find My Earbuds",
+                        subtitle = "Bluetooth signal radar & loud beep alarm",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -930,8 +942,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.Devices,
-                        title = "Çift Cihaz Bağlantısı (Multipoint)",
-                        subtitle = if (state.isMultipointOn) "Açık • Eşzamanlı iki ses kaynağı yönetimi" else "Kapalı • Tek cihaz bağlantısı",
+                        title = "Dual-Device Connection (Multipoint)",
+                        subtitle = if (state.isMultipointOn) "On • Two audio sources at once" else "Off • Single device",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -942,8 +954,8 @@ fun HomeScreen(
                     NavCard(
                         modifier = m,
                         icon = Icons.Rounded.Translate,
-                        title = "AI Canlı Çeviri",
-                        subtitle = "Çift dilli anlık konuşma çevirisi & kulaklığa sesli okuma",
+                        title = "AI Live Translation",
+                        subtitle = "Two-way speech translation, read aloud in your earbuds",
                         themeColor = theme.primary,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
